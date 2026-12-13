@@ -1,0 +1,42 @@
+/* Палитра: молочный, бежевый, бордовый, графит, шалфей. Тёмная тема — по системе или по выбору. */
+:root{--l:#70283d;--ld:#70283d;--lb:#efe6df;--p:#e9c3c3;--pb:#f7e5e3;--pd:#8a2f2f;--t:#29262b;--m:#746d72;--line:#e7dcd4;--bg:#f7f3ed;--card:#fffdfa;--sage:#afbba9;--sb:#e6ebe2;
+  --c1:#70283d;--c2:#7f9178;--c3:#4a454d;--c4:#b07a55;--c5:#8d6d92;--c6:#b99b5f}
+:root[data-theme=dark]{--l:#a9506a;--ld:#eab9c6;--lb:#38313a;--p:#6d3440;--pb:#3d2529;--pd:#ffb4ab;--t:#f1ebe5;--m:#b2a9ae;--line:#40383f;--bg:#1c1a1e;--card:#262329;--sage:#7f8f79;--sb:#2c332a;
+  --c1:#d6849b;--c2:#afbba9;--c3:#d9d2dc;--c4:#e0a578;--c5:#c3a2ca;--c6:#dcc183}
+body{background:var(--bg);color:var(--t)}
+header,.card,button,input,select,textarea,dialog{background:var(--card);color:var(--t)}
+button{color:var(--ld)}
+button.pri,nav button.on{background:var(--l);border-color:var(--l);color:#fff}
+.alert{color:var(--t)}.tag.bad{color:var(--t)}.tag.no{background:var(--lb);color:var(--m)}
+h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600}
+.card{border-radius:18px;padding:15px 16px}
+.big{font-family:Georgia,serif}
+nav{justify-content:space-between;align-items:center}
+nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;max-width:130px;font-size:12px}
+nav button.on{background:var(--lb);color:var(--ld)}
+nav button.rec{background:var(--l);color:#fff;border-radius:22px}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.chart{display:block;width:100%;height:auto;max-height:340px;font:11px system-ui;fill:var(--t)}
+.chart .grid-l{stroke:var(--line);fill:none}.chart .lbl{fill:var(--m)}.chart [data-act]{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--m);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{border-radius:20px;font-size:13px;min-height:30px;padding:3px 11px}
+.chips button.on{background:var(--l);border-color:var(--l);color:#fff}
+.hbar{display:grid;grid-template-columns:minmax(90px,35%) 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:5px 0}.hbar .bar{margin:0}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.three .card{margin:0;text-align:center;padding:10px 4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;text-align:center}
+.cal span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--lb);color:var(--m);border:0;padding:0;min-height:0}
+.cal button{aspect-ratio:1;padding:0;min-height:0;border-radius:8px}
+.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--sb);display:inline-flex;align-items:center;justify-content:center;font-family:Georgia,serif;color:var(--ld);flex:none}
+.person{display:flex;gap:10px;align-items:center}
+.msg{padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{background:var(--lb);margin-left:12%}.msg.assistant{background:var(--card);border:1px solid var(--line);margin-right:6%}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;cursor:pointer}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.record{width:100%;padding:14px;font-size:17px;border-radius:30px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:var(--t);color:var(--bg);border-radius:20px;padding:8px 14px;z-index:9;display:flex;gap:12px;align-items:center}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:28px}
+input[type=range]{padding:0;border:0;accent-color:var(--l)}
+main{animation:fade .18s ease}@keyframes fade{from{opacity:.5}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){main{animation:none}}
+@media(max-width:700px){nav button{font-size:11px;min-height:48px;justify-content:center}}

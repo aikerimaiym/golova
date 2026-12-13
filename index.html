@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<!-- Оценка совместимости. Личное приложение: открыть двойным щелчком. Данные лежат только в этом браузере (копия — вкладка «Данные»). -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ясная голова</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#8e7cc3">
+<style>
+:root{--l:#8e7cc3;--ld:#5f4f8f;--lb:#f1eef9;--p:#e8b4bc;--pb:#fbeef0;--pd:#9c4a5a;--t:#2f2a3a;--m:#77718a;--line:#e6e1f0}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,sans-serif;color:var(--t);background:#faf9fd}
+header{background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;position:sticky;top:0;z-index:2}
+nav{display:flex;gap:4px;flex-wrap:wrap;max-width:1000px;margin:auto}
+main{max-width:1000px;margin:auto;padding:16px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ld);border-radius:8px;padding:5px 11px;cursor:pointer}
+button.pri,nav button.on{background:var(--l);border-color:var(--l);color:#fff}
+button.sm{font-size:13px;padding:2px 8px}
+input,select,textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;color:var(--t)}
+input[type=checkbox]{width:auto;margin-right:6px}
+label{display:block;margin:8px 0 2px;font-size:13px;color:var(--m)}
+label.chk{color:var(--t);font-size:14px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 8px;color:var(--ld)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+details.card>summary{cursor:pointer;font-weight:600;color:var(--ld)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px}
+.grid .card{margin:0}
+.big{font-size:26px;font-weight:700;color:var(--ld)}
+.m{color:var(--m);font-size:13px}
+.bar{height:7px;background:var(--lb);border-radius:4px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--l)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.tag{display:inline-block;border-radius:20px;padding:0 9px;font-size:12px;background:var(--lb);color:var(--ld);white-space:nowrap}
+.tag.bad{background:var(--p);color:#4a1f29}
+.tag.no{background:#f0eff3;color:var(--m)}
+.alert{background:var(--pb);border:1px solid var(--p);color:#5c2733;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}th{color:var(--ld)}
+dialog{border:1px solid var(--line);border-radius:14px;width:min(520px,94vw);padding:16px;color:var(--t)}
+dialog::backdrop{background:rgba(60,45,90,.35)}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+ul{margin:4px 0;padding-left:18px}li{margin-bottom:6px}
+a{color:var(--ld)}
+@media(max-width:700px){
+header{position:fixed;top:auto;bottom:0;left:0;right:0;border:0;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav{flex-wrap:nowrap;gap:2px}nav button{flex:1;font-size:11.5px;padding:9px 1px;min-width:0}
+main{padding:12px 12px 90px}input,select,textarea{font-size:16px}button{min-height:36px}
+}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><nav id="nav"></nav></header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<script src="sources.js"></script>
+<script>
+'use strict';
+const KEY='clearhead.v1';
+const AXES={compat:'Рациональная совместимость',attitude:'Его отношение ко мне'};
+const FTYPES={fact:'Факт (видела/слышала сама)',impression:'Моё впечатление',interpretation:'Интерпретация',assumption:'Предположение',promise:'Его обещание'};
+const KINDS=['Инициатива','Забота','Общение','Выполнение обещания','Вложения на свидании','Уважение и границы','Моя уступка','Другое'];
+const DRAFT=[['Интеллект','compat','Личные качества'],['Внешность','compat','Личные качества'],['Надёжность','compat','Характер'],['Щедрость','compat','Характер'],['Инициативность','attitude','Действия'],['Забота','attitude','Действия'],['Заинтересованность во мне','attitude','Действия'],['Выполнение обещаний','attitude','Действия'],['Финансовые вложения на свиданиях','attitude','Свидания']];
+const SRC=window.SOURCES||{principles:[],research:[],help:[]};
+
+const blank=()=>({v:1,criteria:[],people:[],log:[],diary:[],draft:{pid:'',text:'',att:[]},gap:30,repeat:3,theme:'auto',me:{fields:{},history:[]},chats:[],saved:[]});
+let broken=false,stale=false,dirty=false,locked=false,cryptoKey=null,salt=null,saving=Promise.resolve(),wrap=null;
+let S=load(), view={tab:'diary',id:null};
+function load(){
+  let raw=null;try{raw=localStorage.getItem(KEY);if(raw){const j=JSON.parse(raw);if(j&&j.enc===2){locked=true;return blank()}const d=clean(j);if(d)return d}}catch(e){}
+  if(raw){broken=true;try{localStorage.setItem(KEY+'.bad',raw)}catch(e){}}
+  return blank();
+}
+/* пересобирает данные только из ожидаемых полей; при любом несоответствии возвращает null */
+function clean(d){
+  const no=()=>{throw new Error('bad')};
+  const str=x=>x==null?'':typeof x==='string'?x:no();
+  const id=x=>typeof x==='string'&&/^[a-z0-9]{1,40}$/i.test(x)?x:no();
+  const date=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)?x:no();
+  const num=(x,a,b)=>x==null?null:Number.isInteger(x)&&x>=a&&x<=b?x:no();
+  const one=(x,l)=>l.includes(x)?x:no();
+  const arr=x=>Array.isArray(x)?x:no();
+  const any=x=>x==null?null:x==='yes'||x==='no'?x:num(x,0,10);
+  try{
+    if(!d||d.v!==1)no();
+    const score=x=>num(x,0,10), oid=x=>x==null?null:id(x), odate=x=>x?date(x):'';
+    const dict=(o,f)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>/^[a-z]{1,20}$/i.test(k)).map(([k,v])=>[k,f(v)]));
+    return {v:1,theme:one(d.theme??'auto',['auto','light','dark']),
+      me:{fields:dict(d.me?.fields,str),history:arr(d.me?.history??[]).map(h=>({date:date(h.date),key:str(h.key),old:str(h.old)}))},
+      chats:arr(d.chats??[]).map(c=>({id:id(c.id),pid:oid(c.pid),date:date(c.date),msgs:arr(c.msgs).map(m=>({role:one(m.role,['user','assistant']),text:str(m.text),date:date(m.date)}))})),
+      saved:arr(d.saved??[]).map(x=>({id:id(x.id),date:date(x.date),text:str(x.text)})),
+      diary:arr(d.diary??[]).map(e=>({id:id(e.id),date:date(e.date),time:str(e.time),pid:oid(e.pid),text:str(e.text),edit:str(e.edit),
+        later:arr(e.later??[]).map(l=>({date:date(l.date),text:str(l.text)})),type:str(e.type),place:str(e.place),spent:e.spent==null?null:Number.isFinite(e.spent)&&e.spent>=0?e.spent:no(),
+        init:one(e.init??'',['','он','я','оба']),emotions:arr(e.emotions??[]).map(str),mood:dict(e.mood,score),ai:str(e.ai),
+        att:arr(e.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))})),draft:{pid:str(d.draft?.pid),text:str(d.draft?.text),att:arr(d.draft?.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))},gap:num(d.gap,0,100)??30,repeat:num(d.repeat,2,30)??3,
+      criteria:arr(d.criteria).map(c=>{const b=one(c.type,['basic','pref'])==='basic';return {id:id(c.id),name:str(c.name),type:c.type,axis:b?null:one(c.axis,['compat','attitude']),cat:str(c.cat),weight:num(c.weight,1,10),min:num(c.min,0,10),red:!!c.red,safety:!!c.safety,q:str(c.q),desc:str(c.desc),why:str(c.why),arch:!!c.arch,sub:str(c.sub)}}),
+      people:arr(d.people).map(p=>({id:id(p.id),alias:str(p.alias),age:num(p.age,0,120),met:odate(p.met),stage:str(p.stage),info:str(p.info),archived:!!p.archived,photo:oid(p.photo),ai:str(p.ai),q:Object.fromEntries(Object.entries(p.q??{}).map(([k,v])=>[str(k),str(v)])),qsend:!!p.qsend,notes:arr(p.notes??[]).map(n=>({id:id(n.id),date:date(n.date),text:str(n.text),att:arr(n.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))})),
+        sym:arr(p.sym).map(x=>({date:date(x.date),val:num(x.val,0,10)??no(),note:str(x.note),parts:dict(x.parts,score)})),
+        ratings:Object.fromEntries(Object.entries(p.ratings||no()).map(([k,r])=>[id(k),{val:num(r.val,0,10),yn:one(r.yn??null,[null,'yes','no']),facts:arr(r.facts).map(id),note:str(r.note),
+          history:arr(r.history).map(h=>({date:date(h.date),from:any(h.from),to:any(h.to),facts:arr(h.facts).map(id),nofact:!!h.nofact,reason:str(h.reason),base:any(h.base),entry:h.entry?id(h.entry):null}))}])),
+        facts:arr(p.facts).map(f=>({id:id(f.id),date:date(f.date),type:one(f.type,Object.keys(FTYPES)),kind:one(f.kind,KINDS),text:str(f.text),sign:one(f.sign,['+','-','0']),promise:one(f.promise??null,[null,'wait','done','broken']),red:!!f.red}))})),
+      log:arr(d.log).map(l=>({date:date(l.date),what:str(l.what),reason:str(l.reason),review:arr(l.review).map(str)}))};
+  }catch(e){return null}
+}
+const b64=u=>{let t='';for(const x of new Uint8Array(u))t+=String.fromCharCode(x);return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function derive(pin,sl){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sl,iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+function write(text){try{localStorage.setItem(KEY,text)}catch(e){alert('Не удалось сохранить: '+e.message)}}
+/* пока приложение заперто, ничего не пишется, чтобы не затереть зашифрованное */
+function save(){
+  if(locked||stale||broken)return saving;
+  const text=JSON.stringify(S),key=cryptoKey,sl=salt,w=wrap;
+  saving=saving.then(async()=>{
+    if(!key)return write(text);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));
+    write(JSON.stringify({enc:2,salt:b64(sl),wiv:w.wiv,dek:w.dek,iv:b64(iv),data:b64(data)}));
+  }).catch(e=>alert('Не удалось сохранить: '+e.message));
+  return saving;
+}
+async function unlock(pin){
+  const j=JSON.parse(localStorage.getItem(KEY)),sl=unb64(j.salt),kek=await derive(pin,sl);
+  const key=await crypto.subtle.importKey('raw',await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(j.wiv)},kek,unb64(j.dek)),'AES-GCM',true,['encrypt','decrypt']);
+  const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(j.iv)},key,unb64(j.data));
+  const d=clean(JSON.parse(new TextDecoder().decode(out)));if(!d)throw new Error('bad');
+  S=d;cryptoKey=key;salt=sl;wrap={wiv:j.wiv,dek:j.dek};locked=false;
+}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ru=d=>d?d.split('-').reverse().join('.'):'';
+const person=id=>S.people.find(p=>p.id===id);
+const crit=id=>S.criteria.find(c=>c.id===id);
+const active=(cr=S.criteria)=>cr.filter(c=>!c.arch);
+const basics=(cr=S.criteria)=>cr.filter(c=>c.type==='basic'&&!c.arch);
+const prefs=(cr=S.criteria)=>cr.filter(c=>c.type==='pref'&&!c.arch);
+const rating=(p,c)=>p.ratings[c.id]||{val:null,yn:null,facts:[],note:'',history:[]};
+const lastSym=p=>p.sym.length?p.sym[p.sym.length-1].val:null;
+const opt=(list,sel)=>list.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(sel??'')?' selected':''}>${esc(t)}</option>`).join('');
+const nums=(from,sel,none)=>opt([['',none],...Array.from({length:11-from},(_,i)=>[i+from,i+from])],sel);
+const bar=p=>`<div class="bar"><i style="width:${p??0}%"></i></div>`;
+const pc=p=>p==null?'Недостаточно данных':Math.round(p)+'%';
+
+/* ---------- расчёты ---------- */
+function score(p,list){
+  const weighted=list.filter(c=>c.type==='pref'&&!c.arch&&c.weight!=null);
+  let got=0,max=0,n=0;
+  for(const c of weighted){const v=rating(p,c).val;if(v!=null){got+=c.weight*v;max+=c.weight*10;n++}}
+  return {got,max,n,all:weighted.length,pct:max?got/max*100:null};
+}
+const axisScore=(p,a,cr=S.criteria)=>score(p,cr.filter(c=>c.axis===a));
+function status(p,c){
+  const r=rating(p,c);
+  if(c.type==='basic')return r.yn==null?'unknown':r.yn==='yes'?'ok':'fail';
+  if(c.min==null)return 'none';
+  return r.val==null?'unknown':r.val<c.min?'fail':'ok';
+}
+function gate(p){
+  const b=basics();
+  if(!b.length)return ['no','Принципы не заданы'];
+  if(b.some(c=>status(p,c)==='fail'))return ['bad','Нарушено'];
+  if(b.some(c=>status(p,c)==='unknown'))return ['no','Недостаточно данных'];
+  return ['','Нарушений не отмечено'];
+}
+function flags(p){
+  return [...basics().filter(c=>status(p,c)==='fail').map(c=>c.name),
+    ...prefs().filter(c=>c.red&&status(p,c)==='fail').map(c=>c.name),
+    ...p.facts.filter(f=>f.red).map(f=>f.text)];
+}
+
+/* ---------- наставник ---------- */
+function mentor(p){
+  const risks=[],early=[],ask=[],todo=[];
+  const sym=lastSym(p),att=axisScore(p,'attitude').pct;
+  const bad=basics().filter(c=>status(p,c)==='fail');
+  const low=prefs().filter(c=>status(p,c)==='fail');
+  if(bad.length){
+    risks.push(['Нарушено базовое: '+bad.map(c=>c.name).join(', '),'Достоинства и высокий процент это не компенсируют.']);
+    todo.push(['Останови сближение и обсуди ситуацию с близким человеком или психологом','Изнутри симпатии такие вещи легко объяснить «случайностью»; нужен взгляд со стороны.']);
+  }
+  if(low.length){
+    risks.push(['Ниже твоего минимума: '+low.map(c=>`${c.name} (${rating(p,c).val} из ${c.min})`).join(', '),'Этот минимум ты задала сама.']);
+    todo.push(['Не меняй минимум сейчас: вернись к вопросу через несколько дней','Правило, сниженное ради конкретного человека, перестаёт тебя защищать.']);
+  }
+  if((bad.length||low.length)&&sym!=null)risks.push([`Симпатия ${sym}/10 и несоответствия существуют одновременно`,'Симпатия — настоящее чувство, но она не отменяет наблюдения.']);
+  if(sym!=null&&att!=null&&sym*10-att>=S.gap)risks.push([`Твоя симпатия (${sym}/10) заметно выше его отношения по поступкам (${pc(att)})`,'Здесь легко принять свой интерес за взаимность.']);
+  const noFacts=[],guess=[],raised=[];
+  for(const c of active()){
+    const r=rating(p,c);
+    if(r.val==null&&r.yn==null)continue;
+    const fs=r.facts.map(id=>p.facts.find(f=>f.id===id)).filter(Boolean);
+    if(!fs.length)noFacts.push(c.name);
+    else if(!fs.some(f=>f.type==='fact'||f.promise==='done'))guess.push(c.name);
+    const h=r.history[r.history.length-1];
+    if(h&&h.nofact)raised.push(c.name+(h.reason?` («${h.reason}»)`:''));
+  }
+  if(raised.length)risks.push(['Оценка повышена без новых фактов: '+raised.join(', '),'Если человек не сделал ничего нового, изменилось, возможно, твоё чувство, а не он.']);
+  if(guess.length)risks.push(['Оценки держатся на впечатлениях, предположениях или невыполненных обещаниях: '+guess.join(', '),'Это оценка возможного будущего или твоего образа, а не его поведения.']);
+  if(noFacts.length){early.push(['Оценки без единой записи: '+noFacts.join(', '),'Пока это ощущения.']);todo.push(['Привяжи к этим оценкам конкретные поступки','Тогда их можно проверить, а не только чувствовать.'])}
+  const kept=p.facts.filter(f=>f.promise==='done').length,broke=p.facts.filter(f=>f.promise==='broken').length,wait=p.facts.filter(f=>f.promise==='wait').length;
+  if(broke&&broke>=kept)risks.push([`Обещания: выполнено ${kept}, не выполнено ${broke}`,'Слова расходятся с действиями.']);
+  if(wait)early.push([`Обещаний в ожидании: ${wait}`,'Обещание ещё не поступок.']);
+  const give=p.facts.filter(f=>f.kind==='Моя уступка').length;
+  if(give)risks.push([`Записано твоих уступок: ${give}`,'Проверь: это свободный выбор или ты жертвуешь нужным тебе, чтобы не потерять общение?']);
+  const unknown=active().filter(c=>(c.type==='basic'||c.weight!=null||c.min!=null)&&rating(p,c).val==null&&rating(p,c).yn==null);
+  if(unknown.length){
+    early.push(['Нет данных: '+unknown.map(c=>c.name).join(', '),'Отсутствие информации — не плюс и не минус.']);
+    for(const c of unknown)if(c.q)ask.push([c.q,c.name]);
+    todo.push(['Узнай недостающее в разговоре и наблюдении, не додумывая','Без этого процент описывает только часть человека.']);
+  }
+  if(!S.criteria.length)todo.push(['Сначала задай критерии и базовые принципы','Без правил, заданных заранее, оценивать не по чему.']);
+  if(!todo.length)todo.push(['Продолжай наблюдать и обновляй оценки после новых событий','Сейчас нарушений по твоим правилам не отмечено; это не гарантия на будущее.']);
+  let now;
+  if(bad.length)now='Есть нарушение базового принципа. Это главное, что сейчас известно.';
+  else if(low.length)now='Есть несоответствие твоим минимальным требованиям.';
+  else if(unknown.length||!S.criteria.length)now='Для вывода данных пока недостаточно.';
+  else now='По записанным данным твои требования выполнены.';
+  return {now,risks,early,ask,todo,safety:bad.some(c=>c.safety)};
+}
+function summary(p){
+  const m=mentor(p),c=axisScore(p,'compat'),a=axisScore(p,'attitude');
+  const lines=[`Разбери ситуацию как мой рациональный наставник. Не соглашайся автоматически, отделяй факты от предположений. Человек: «${p.alias}».`,
+    `Симпатия: ${lastSym(p)??'не указана'}/10. Отношение: ${pc(a.pct)} (оценено ${a.n} из ${a.all}). Совместимость: ${pc(c.pct)} (оценено ${c.n} из ${c.all}). Базовое: ${gate(p)[1]}.`,'','КРИТЕРИИ:'];
+  for(const x of active()){const r=rating(p,x);lines.push(`- ${x.name} [${x.type==='basic'?'базовый':'важность '+(x.weight??'не задана')+', минимум '+(x.min??'не задан')}]: ${x.type==='basic'?({yes:'соблюдается',no:'нарушается'}[r.yn]||'нет данных'):(r.val??'нет данных')}${r.note?' — '+r.note:''}`)}
+  lines.push('','ЗАПИСИ:');for(const f of p.facts)lines.push(`- ${ru(f.date)} [${FTYPES[f.type]}; ${f.kind}${f.promise?'; '+({wait:'ждёт',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?'; красный флаг':''}] ${f.text}`);
+  lines.push('','ЗАМЕЧАНИЯ ПРИЛОЖЕНИЯ:',...m.risks.map(x=>'- '+x[0]));
+  if(S.log.length){lines.push('','ПОСЛЕДНИЕ ИЗМЕНЕНИЯ ПРАВИЛ:',...S.log.slice(-5).map(l=>`- ${ru(l.date)} ${l.what}. Причина: ${l.reason}`))}
+  return lines.join('\n');
+}
+
+/* ---------- экраны ---------- */
+function tile(title,p,a){
+  const s=axisScore(p,a);
+  return `<div class="card"><div class="m">${title}</div><div class="big" style="${s.pct==null?'font-size:17px':''}">${pc(s.pct)}</div>${bar(s.pct)}<div class="m">Оценено ${s.n} из ${s.all} · баллы ${s.got} из ${s.max}</div></div>`;
+}
+const catKey=c=>(c.cat||'Без категории')+' · '+(c.axis==='attitude'?'отношение':'совместимость');
+const cov=s=>`${pc(s.pct)} (${s.n} из ${s.all})`;
+const items=list=>list.length?`<ul>${list.map(([a,b])=>`<li>${esc(a)}<div class="m">${esc(b)}</div></li>`).join('')}</ul>`:'<div class="m">—</div>';
+function helpHtml(){return SRC.help.length?`<ul>${SRC.help.map(h=>`<li>${esc(h.text)} <a href="${esc(h.url)}" target="_blank" rel="noopener">источник</a></li>`).join('')}</ul>`:''}
+function vCard(){
+  const p=person(view.id);if(!p){view.tab='people';return vPeople()}
+  const m=mentor(p),[g,gt]=gate(p),fl=flags(p),sym=lastSym(p);
+  const cats={};for(const c of S.criteria)if(c.type==='pref')(cats[catKey(c)]??=[]).push(c);
+  const line=c=>{const r=rating(p,c),st=status(p,c);
+    const val=c.type==='basic'?({yes:'Соблюдается',no:'Нарушается'}[r.yn]||'Недостаточно данных'):(r.val==null?'Недостаточно данных':`${r.val}/10`);
+    return `<div class="row"><div><b>${esc(c.name)}</b><div class="m">${c.type==='pref'?`важность ${c.weight??'не задана (в процент не идёт)'} · минимум ${c.min??'не задан'}${r.val!=null&&c.weight!=null?' · балл '+c.weight*r.val:''} · `:''}записей: ${r.facts.length}${r.history.length?' · обновлено '+ru(r.history[r.history.length-1].date):''}${r.note?' · '+esc(r.note):''}</div></div>
+    <div><span class="tag ${st==='fail'?'bad':(r.val==null&&r.yn==null)?'no':''}">${val}</span> <button class="sm" data-act="rate" data-id="${c.id}">Оценить</button></div></div>`};
+  const pattern={};for(const f of p.facts)if(f.type==='fact'&&f.sign!=='0'){const k=f.kind+(f.sign==='+'?' (плюс)':' (минус)');(pattern[k]??=new Set()).add(f.date)}
+  const reps=Object.entries(pattern).filter(([,d])=>d.size>=S.repeat);
+  return `<div class="row"><h1>${esc(p.alias)}</h1><div><button data-act="copy">Сводка для Claude</button> <button data-act="delPerson">Удалить</button></div></div>
+  ${m.safety?`<div class="alert"><b>Речь о твоей безопасности.</b> Не оставайся с этим одна: расскажи тому, кому доверяешь. При угрозе звони в экстренные службы.${helpHtml()}</div>`:''}
+  ${g==='bad'?'<div class="alert">Нарушено базовое. Проценты ниже этого не отменяют.</div>':''}
+  <div class="grid">
+    <div class="card"><div class="m">Моя симпатия</div><div class="big">${sym??'—'}<span class="m">/10</span></div>${bar(sym==null?0:sym*10)}<button class="sm" data-act="sym">Изменить</button></div>
+    ${tile('Его отношение (по поступкам)',p,'attitude')}${tile('Рациональная совместимость',p,'compat')}
+  </div>
+  <div class="card"><span class="tag ${g}">Базовое: ${gt}</span> <span class="tag ${fl.length?'bad':''}">Красные флаги: ${fl.length}</span>${fl.length?`<div class="m">${fl.map(esc).join(' · ')}</div>`:''}</div>
+  <div class="card"><h2>Наставник</h2><p><b>${esc(m.now)}</b></p><b>Риски</b>${items(m.risks)}<b>Что сделать</b>${items(m.todo)}
+    <details><summary>Преждевременные выводы и вопросы</summary><b>Пока рано судить</b>${items(m.early)}<b>Что обсудить или понаблюдать</b>${items(m.ask)}
+    <b>Спроси себя</b><ul><li>Что бы я сказала подруге в такой же ситуации?</li><li>Я оцениваю, какой он сейчас или каким может стать?</li><li>Что мне пришлось отложить или промолчать ради этого общения?</li></ul></details></div>
+  <div class="card"><div class="row"><h2>Поступки и наблюдения</h2><button class="pri sm" data-act="fact">+ Запись</button></div>
+    ${reps.length?`<div class="m">Повторяется: ${reps.map(([k,d])=>`${esc(k)} — ${d.size} разных дней`).join('; ')}</div>`:''}
+    ${[...p.facts].sort((a,b)=>b.date.localeCompare(a.date)).map(f=>`<div class="row"><div>${esc(f.text)}<div class="m">${ru(f.date)} · ${FTYPES[f.type]} · ${esc(f.kind)}${f.promise?' · '+({wait:'ждёт выполнения',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?' · <span class="tag bad">красный флаг</span>':''}</div></div><button class="sm" data-act="fact" data-id="${f.id}">Изменить</button></div>`).join('')||'<div class="m">Записей пока нет.</div>'}</div>
+  <details class="card" open><summary>Базовые принципы</summary>${basics().map(line).join('')||'<div class="m">Не заданы — см. «Мои правила».</div>'}</details>
+  ${Object.entries(cats).map(([n,l])=>`<details class="card"><summary>${esc(n)} — ${cov(score(p,l))}</summary>${l.map(line).join('')}</details>`).join('')}`;
+}
+function vCompare(){
+  if(!S.people.length)return '<h1>Сравнение</h1><p class="m">Добавь хотя бы одного человека.</p>';
+  const tr=(t,f)=>`<tr><td>${t}</td>${S.people.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`;
+  const sc=s=>`${pc(s.pct)}<div class="m">${s.n} из ${s.all}</div>`;
+  const cats=[...new Set(prefs().map(catKey))];
+  const cell=(p,c)=>{const r=rating(p,c),v=c.type==='basic'?({yes:'да',no:'нет'}[r.yn]):r.val;return v==null?'<span class="m">нет данных</span>':status(p,c)==='fail'?`<span class="tag bad">${v}</span>`:esc(v)};
+  return `<h1>Сравнение</h1><p class="m">Без общего рейтинга: три показателя не смешиваются. Смотри, сколько критериев оценено.</p><div class="card tw"><table>
+  <tr><th></th>${S.people.map(p=>`<th>${esc(p.alias)}</th>`).join('')}</tr>
+  ${tr('Базовое',p=>`<span class="tag ${gate(p)[0]}">${gate(p)[1]}</span>`)}
+  ${tr('Красные флаги',p=>flags(p).length)}
+  ${tr('Не выполнены минимумы',p=>prefs().filter(c=>status(p,c)==='fail').map(c=>esc(c.name)).join(', ')||'—')}
+  ${tr('Моя симпатия',p=>lastSym(p)==null?'—':lastSym(p)+'/10')}
+  ${tr('Его отношение',p=>sc(axisScore(p,'attitude')))}
+  ${tr('Совместимость',p=>sc(axisScore(p,'compat')))}
+  ${cats.map(n=>tr('Категория: '+esc(n),p=>sc(score(p,prefs().filter(c=>catKey(c)===n))))).join('')}
+  ${active().map(c=>tr(esc(c.name),p=>cell(p,c))).join('')}</table></div>`;
+}
+function vCriteria(){
+  const list=(l)=>l.map(c=>`<div class="row"><div><b>${esc(c.name)}</b><div class="m">${(c.arch?'В архиве · ':'')+(c.type==='basic'?'порог «да / нет», в процент не входит':`${AXES[c.axis]} · ${esc(c.cat||'без категории')} · важность ${c.weight??'не задана'} · минимум ${c.min??'не задан'}${c.red?' · красный флаг'+(c.min==null?' (не сработает без минимума)':''):''}`)}</div></div><button class="sm" data-act="crit" data-id="${c.id}">Изменить</button></div>`).join('')||'<div class="m">Пока пусто.</div>';
+  const have=new Set(S.criteria.map(c=>c.name));
+  const sug=SRC.principles.map((s,i)=>[s,i]).filter(([s])=>!have.has(s.name));
+  const dr=DRAFT.map((d,i)=>[d,i]).filter(([d])=>!have.has(d[0]));
+  return `<h1>Мои правила</h1><p><button class="pri" data-act="crit">+ Свой критерий</button></p>
+  <div class="card"><h2>Базовые принципы</h2><p class="m">Ничем не компенсируются.</p>${list(basics())}</div>
+  ${sug.length?`<details class="card" ${basics().length?'':'open'}><summary>Предложения наставника по базовым принципам</summary><p class="m">Добавляется только то, что ты примешь.</p>${sug.map(([s,i])=>`<div class="row"><div><b>${esc(s.name)}</b><div class="m">${esc(s.why)} <a href="${esc(s.url)}" target="_blank" rel="noopener">источник</a></div></div><button class="sm" data-act="accept" data-id="${i}">Принять</button></div>`).join('')}</details>`:''}
+  <div class="card"><h2>Мои предпочтения</h2>${list(prefs())}</div>
+  ${dr.length?`<details class="card"><summary>Примеры критериев (без весов и минимумов)</summary>${dr.map(([d,i])=>`<div class="row"><div>${esc(d[0])}</div><button class="sm" data-act="draft" data-id="${i}">Добавить</button></div>`).join('')}</details>`:''}
+  <details class="card"><summary>Как выбирать важность и минимум</summary><p>Научно «правильных» весов для внешности или щедрости нет: это твои предпочтения. Подсказки: важность 10 — без этого не представляю отношений; минимум — ниже него я бы отказалась, даже если всё остальное прекрасно. Решай, пока не думаешь о конкретном человеке.</p>
+  ${SRC.research.length?`<b>Что показывают исследования</b><ul>${SRC.research.map(r=>`<li>${esc(r.text)} <a href="${esc(r.url)}" target="_blank" rel="noopener">источник</a></li>`).join('')}</ul>`:''}</details>`;
+}
+function vLog(){
+  return `<h1>Журнал изменений правил</h1>`+([...S.log].reverse().map(l=>`<div class="card"><b>${esc(l.what)}</b><div class="m">${ru(l.date)}</div><div>Причина: ${esc(l.reason||'—')}</div>${l.review.length?`<div class="alert" style="margin:8px 0 0"><ul>${l.review.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>`).join('')||'<p class="m">Изменений пока не было.</p>');
+}
+function vData(){
+  return `<h1>Данные</h1><div class="card"><p>Всё хранится только на этом устройстве. Очистка данных браузера всё удалит, поэтому делай копию. Скачанная копия не зашифрована.</p><p><button data-act="pin">${cryptoKey?'Сменить PIN':'Включить PIN'}</button></p>
+  <button class="pri" data-act="export">Скачать копию</button> <button data-act="import">Восстановить из копии</button> <button data-act="wipe">Удалить всё</button><input type="file" id="file" accept=".json" hidden></div>
+  <div class="card"><h2>Чувствительность подсказок</h2><label>Разрыв «симпатия минус отношение», при котором напоминать о взаимности (пунктов из 100)</label><input type="number" min="0" max="100" data-set="gap" value="${S.gap}"><label>Сколько разных дней считать повторением</label><input type="number" min="2" max="30" data-set="repeat" value="${S.repeat}"><p class="m">Это только настройка напоминаний, не проходной балл.</p></div>`;
+}
+
+/* ---------- окна ---------- */
+function dialog(html,onOk,okText='Сохранить'){
+  const d=$('#dlg');
+  d.innerHTML=`<form method="dialog">${html}<div id="err" class="alert" hidden style="margin:10px 0 0"></div><div class="act"><button type="button" data-act="close">Отмена</button><button class="pri" value="ok">${okText}</button></div></form>`;
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.target,err=onOk(f);
+    if(err){const el=f.querySelector('#err');el.textContent=err;el.hidden=false;const w=f.querySelector('#why');if(w)w.hidden=false;return}
+    d.close();save();render()};
+  d.showModal();
+}
+const val=(f,n)=>f.elements[n].value.trim();
+const numOrNull=v=>v===''?null:Number(v);
+
+function editSym(p){
+  dialog(`<h2>Моя симпатия</h2><label>От 0 до 10 — только чувства</label><select name="v">${nums(0,lastSym(p),'—')}</select><label>Что я чувствую</label><textarea name="n"></textarea>
+  ${p.sym.length?`<details><summary class="m">История</summary>${p.sym.map(s=>`<div class="m">${ru(s.date)}: ${s.val}/10 ${esc(s.note)}</div>`).join('')}</details>`:''}`,
+  f=>{if(val(f,'v')==='')return 'Выбери оценку.';p.sym.push({date:today(),val:Number(val(f,'v')),note:val(f,'n')})});
+}
+function editRating(p,c){
+  const r=rating(p,c),basic=c.type==='basic';
+  dialog(`<h2>${esc(c.name)}</h2><label>${basic?'Соблюдается?':'Соответствие, 0–10'}</label>
+  <select name="v">${basic?opt([['','Недостаточно данных'],['yes','Да, нарушений не видела'],['no','Нет, нарушается']],r.yn):nums(0,r.val,'Недостаточно данных')}</select>
+  <label>Чем это подтверждается</label>${p.facts.map(f=>`<label class="chk"><input type="checkbox" name="f" value="${f.id}"${r.facts.includes(f.id)?' checked':''}>${ru(f.date)} — ${esc(f.text)} <span class="m">(${FTYPES[f.type]})</span></label>`).join('')||'<div class="m">Записей нет: добавь поступок в карточке.</div>'}
+  <label>Комментарий</label><textarea name="n">${esc(r.note)}</textarea>
+  <label>Из какой записи дневника это видно</label><select name="entry">${opt([['','—'],...S.diary.filter(e=>e.pid===p.id||!e.pid).slice(-30).reverse().map(e=>[e.id,ru(e.date)+': '+e.text.slice(0,40)])],'')}</select>
+  <div id="why" hidden><label>Причина (оценка растёт без новых фактов или снимается нарушение)</label><textarea name="reason"></textarea></div>`,
+  f=>{
+    const raw=val(f,'v'),v=basic?(raw||null):numOrNull(raw);
+    const facts=[...f.querySelectorAll('[name=f]:checked')].map(x=>x.value);
+    const from=basic?r.yn:r.val;
+    const same=x=>x!=null&&(basic?typeof x==='string':typeof x==='number');
+    const base=same(from)?from:([...r.history].reverse().map(h=>h.to).find(same)??null);
+    const above=(x,y)=>x!=null&&y!=null&&(basic?y==='no'&&x==='yes':x>y);
+    const seen=new Set(r.history.filter(h=>h.from!==h.to).flatMap(h=>h.facts));
+    const fresh=facts.some(id=>{const x=p.facts.find(a=>a.id===id);return x&&!seen.has(id)&&x.sign!=='-'&&!x.red&&(x.type==='fact'||x.promise==='done')});
+    const reason=val(f,'reason'),up=above(v,base),nofact=up&&!fresh;
+    const cleared=v==null&&from!=null&&(basic?from==='no':c.min!=null&&from<c.min);
+    if((nofact||cleared)&&!reason)return cleared?'Ты убираешь зафиксированное нарушение. Напиши, почему, или отмени.':'Оценка растёт, а новых подтверждающих фактов нет. Что изменилось: его поведение или твоё чувство? Напиши причину или отмени.';
+    const changed=v!==from||JSON.stringify(facts)!==JSON.stringify(r.facts);
+    const prev=r.history[r.history.length-1];
+    const keep=!nofact&&!fresh&&prev&&prev.nofact&&above(v,prev.base);
+    const history=changed?[...r.history,{date:today(),from,to:v,facts,nofact:nofact||!!keep,base:nofact?base:keep?prev.base:null,reason:cleared||nofact?reason:keep?prev.reason:'',entry:f.elements.entry.value||null}]:r.history;
+    p.ratings[c.id]={val:basic?null:v,yn:basic?v:null,facts,note:val(f,'n'),history};
+  });
+}
+function editFact(p,fid){
+  const x=p.facts.find(f=>f.id===fid)||{date:today(),type:'fact',kind:KINDS[0],text:'',sign:'+',promise:null,red:false};
+  dialog(`<h2>Поступок или наблюдение</h2><label>Дата</label><input type="date" name="d" value="${x.date}" max="9999-12-31" required><label>Что это</label><select name="t">${opt(Object.entries(FTYPES),x.type)}</select>
+  <label>Тема</label><select name="k">${opt(KINDS.map(k=>[k,k]),x.kind)}</select><label>Что произошло (конкретно)</label><textarea name="text" required>${esc(x.text)}</textarea>
+  <label>Для меня это</label><select name="s">${opt([['+','Хорошо'],['-','Плохо'],['0','Нейтрально']],x.sign)}</select>
+  <label>Если это обещание — что с ним</label><select name="p">${opt([['wait','Ждёт выполнения'],['done','Выполнено'],['broken','Не выполнено']],x.promise||'wait')}</select>
+  <label class="chk"><input type="checkbox" name="red"${x.red?' checked':''}>Отметить как красный флаг</label>
+  ${x.red?'<div id="why" hidden><label>Почему снимаешь красный флаг?</label><textarea name="reason"></textarea></div>':''}
+  ${fid?`<p><button type="button" class="sm" data-act="delFact" data-id="${fid}">Удалить запись</button></p>`:''}`,
+  f=>{
+    if(!val(f,'text'))return 'Опиши, что произошло.';
+    if(!/^\d{4}-\d\d-\d\d$/.test(val(f,'d')))return 'Проверь дату.';
+    const n={id:fid||uid(),date:val(f,'d'),type:val(f,'t'),kind:val(f,'k'),text:val(f,'text'),sign:val(f,'s'),promise:val(f,'t')==='promise'?val(f,'p'):null,red:f.elements.red.checked};
+    if(fid&&x.red&&!n.red){const reason=val(f,'reason');if(!reason)return 'Ты снимаешь красный флаг. Напиши причину.';addLog(`«${p.alias}»: снят красный флаг с записи «${x.text}»`,reason)}
+    const i=p.facts.findIndex(a=>a.id===fid);if(i<0)p.facts.push(n);else p.facts[i]=n;
+  });
+}
+
+function delFact(p,id){
+  const x=p.facts.find(f=>f.id===id);
+  dialog(`<h2>Удалить запись?</h2><p class="m">Вернуть будет нельзя.</p>${x.red?'<label>Это красный флаг. Почему удаляешь?</label><textarea name="reason"></textarea>':''}`,f=>{
+    if(x.red){const reason=val(f,'reason');if(!reason)return 'Напиши причину.';addLog(`«${p.alias}»: удалена запись с красным флагом «${x.text}»`,reason)}
+    p.facts=p.facts.filter(a=>a!==x);for(const r of Object.values(p.ratings))r.facts=r.facts.filter(a=>a!==id);
+  },'Удалить');
+}
+/* изменения правил: что ослабляется и на кого это влияет */
+function weaker(a,b){
+  const out=[];
+  if(!b){out.push('критерий удаляется');return out}
+  if(!a.arch&&b.arch)out.push('критерий уходит в архив');
+  if(a.type==='basic'&&b.type!=='basic')out.push('базовый принцип становится предпочтением');
+  if(a.weight!=null&&(b.weight==null||b.weight<a.weight))out.push(`важность ${a.weight} → ${b.weight??'не задана'}`);
+  if(a.min!=null&&(b.min==null||b.min<a.min))out.push(`минимум ${a.min} → ${b.min??'не задан'}`);
+  if(a.red&&!b.red)out.push('снимается красный флаг');
+  if(a.safety&&!b.safety)out.push('снимается отметка «безопасность»');
+  if(a.type==='pref'&&b.type==='pref'&&a.axis!==b.axis)out.push('критерий переносится в другой показатель');
+  return out;
+}
+function review(a,b){
+  const after=S.criteria.flatMap(c=>c.id!==a.id?[c]:b?[b]:[]),out=[];
+  for(const p of S.people){
+    const was=status(p,a)==='fail',now=b&&status(p,b)==='fail';
+    if(was&&!now)out.push(`«${p.alias}» не проходил это правило, а после изменения нарушение исчезает (симпатия ${lastSym(p)??'не указана'}). Ты меняешь правило или делаешь исключение для него?`);
+    const x=axisScore(p,a.axis).pct,y=axisScore(p,a.axis,after).pct;
+    if(a.type==='pref'&&x!=null&&y!=null&&Math.round(y)>Math.round(x))out.push(`«${p.alias}»: ${AXES[a.axis].toLowerCase()} вырастет с ${pc(x)} до ${pc(y)} без единого нового поступка.`);
+  }
+  if(!out.length)out.push(S.people.length?'На текущие оценки это не влияет. Проверь: причина в твоих ценностях, а не в ожиданиях от кого-то?':'Людей в списке нет: правило меняется на холодную голову.');
+  return out;
+}
+function addLog(what,reason,rv=[]){S.log.push({date:today(),what,reason,review:rv})}
+function editCrit(id){
+  const x=crit(id)||{name:'',cat:'',type:'pref',axis:'compat',weight:null,min:null,red:false,safety:false,q:'',desc:'',why:'',arch:false};
+  dialog(`<h2>Критерий</h2><label>Название</label><input name="name" value="${esc(x.name)}" required><label>Вид</label><select name="type">${opt([['pref','Моё предпочтение (с весом)'],['basic','Базовый принцип (порог, не компенсируется)']],x.type)}</select>
+  <label>Показатель (для предпочтения)</label><select name="axis">${opt(Object.entries(AXES),x.axis)}</select><label>Категория</label><input name="cat" list="cats" value="${esc(x.cat)}"><datalist id="cats">${[...new Set(S.criteria.map(c=>c.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label>Важность 1–10 (для предпочтения)</label><select name="w">${nums(1,x.weight,'не задана')}</select><label>Минимально приемлемо (для предпочтения)</label><select name="min">${nums(0,x.min,'не задан')}</select>
+  <label class="chk"><input type="checkbox" name="red"${x.red?' checked':''}>Ниже минимума — красный флаг</label><label class="chk"><input type="checkbox" name="safety"${x.safety?' checked':''}>Связано с безопасностью (для базового)</label>
+  <label>Подкатегория</label><input name="sub" value="${esc(x.sub||'')}"><label>Что означает этот критерий</label><textarea name="desc">${esc(x.desc)}</textarea><label>Почему он мне важен</label><textarea name="why">${esc(x.why)}</textarea>
+  <label class="chk"><input type="checkbox" name="arch"${x.arch?' checked':''}>В архиве (не участвует в расчётах)</label>
+  <label>Что спросить или понаблюдать</label><input name="q" value="${esc(x.q)}">
+  <div id="why" hidden><label>Причина изменения</label><textarea name="reason"></textarea></div>
+  ${id?`<p><button type="button" class="sm" data-act="delCrit" data-id="${id}">Удалить критерий</button></p>`:''}`,
+  f=>{
+    const type=val(f,'type'),basic=type==='basic';
+    const n={id:id||uid(),name:val(f,'name'),type,axis:basic?null:val(f,'axis'),cat:val(f,'cat'),weight:basic?null:numOrNull(val(f,'w')),min:basic?null:numOrNull(val(f,'min')),red:basic?true:f.elements.red.checked,safety:basic&&f.elements.safety.checked,q:val(f,'q'),desc:val(f,'desc'),why:val(f,'why'),arch:f.elements.arch.checked,sub:val(f,'sub')};
+    if(!n.name)return 'Нужно название.';
+    if(S.criteria.some(c=>c.id!==n.id&&c.name.toLowerCase()===n.name.toLowerCase()))return 'Такой критерий уже есть: не считай одно дважды.';
+    const i=S.criteria.findIndex(c=>c.id===id);
+    if(i<0){S.criteria.push(n);return}
+    const old=S.criteria[i],w=weaker(old,n),reason=val(f,'reason');
+    const rated=S.people.some(p=>rating(p,old).history.length>0);
+    const diff=['type','weight','min','red','safety','axis','arch'].filter(k=>old[k]!==n[k]&&(rated||(old[k]!=null&&old[k]!==false)));
+    if(old.type==='basic'&&old.name!==n.name)diff.push('name');
+    const retype=old.type!==n.type;
+    const what=`«${old.name}»${old.name!==n.name?' → «'+n.name+'»':''}: ${w.length?w.join(', '):`правило изменено (важность ${old.weight??'—'} → ${n.weight??'—'}, минимум ${old.min??'—'} → ${n.min??'—'})`}`;
+    if((w.length||diff.length)&&!reason)return [w.length?'Правило ослабляется: '+w.join(', ')+'.':'Ты меняешь действующее правило.',...review(old,n),retype&&rated?'Оценки по этому критерию у всех станут «Недостаточно данных» (история сохранится).':'','Если всё равно меняешь, напиши причину.'].filter(Boolean).join(' ');
+    if(w.length||diff.length)addLog(what,reason,review(old,n));
+    if(retype)for(const p of S.people){const r=p.ratings[id];if(r){r.val=null;r.yn=null}}
+    S.criteria[i]=n;
+  });
+}
+function delCrit(id){
+  const c=crit(id);
+  dialog(`<h2>Удалить «${esc(c.name)}»?</h2><p class="m">Оценки по нему удалятся у всех. Вернуть нельзя.</p><label>Причина</label><textarea name="reason"></textarea>`,
+  f=>{const reason=val(f,'reason');if(!reason)return 'Напиши причину.';addLog(`«${c.name}»: критерий удалён`,reason,review(c,null));S.criteria=S.criteria.filter(x=>x.id!==id);for(const p of S.people)delete p.ratings[id]},'Удалить');
+}
+function sure(title,fn){dialog(`<h2>${esc(title)}</h2><p class="m">Вернуть будет нельзя.</p>`,()=>{fn()},'Удалить')}
+
+/* ---------- действия ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id,p=person(view.id);
+  if(a==='tab'){view={tab:id,id:null};render()}
+  else if(a==='open'){view={tab:'card',id};render();scrollTo(0,0)}
+  else if(a==='close')$('#dlg').close();
+  else if(a==='addPerson')dialog('<h2>Новая карточка</h2><label>Псевдоним</label><input name="a" required>',f=>{if(!val(f,'a'))return 'Нужен псевдоним.';const n={id:uid(),alias:val(f,'a'),sym:[],ratings:{},facts:[]};Object.assign(n,{age:null,met:'',stage:'',info:'',archived:false,photo:null,ai:'',notes:[],q:{},qsend:false});S.people.push(n);if(view.tab==='diary')S.draft.pid=n.id;else view={tab:'card',id:n.id}});
+  else if(a==='delPerson')sure(`Удалить карточку «${p.alias}», записи дневника и переписку о нём?`,()=>{const es=S.diary.filter(e=>e.pid===p.id),cs=S.chats.filter(c=>c.pid===p.id);undoable('Карточка удалена',()=>{S.people.push(p);S.diary.push(...es);S.chats.push(...cs)});S.people=S.people.filter(x=>x!==p);S.diary=S.diary.filter(e=>e.pid!==p.id);S.chats=S.chats.filter(c=>c.pid!==p.id);if(S.draft.pid===p.id)S.draft.pid='';view={tab:'people',id:null}});
+  else if(a==='sym')editSym(p);
+  else if(a==='rate')editRating(p,crit(id));
+  else if(a==='fact')editFact(p,id);
+  else if(a==='delFact')delFact(p,id);
+  else if(a==='crit')editCrit(id);
+  else if(a==='delCrit')delCrit(id);
+  else if(a==='accept'){const s=SRC.principles[id];S.criteria.push({id:uid(),name:s.name,type:'basic',axis:null,cat:'',weight:null,min:null,red:true,safety:!!s.safety,q:s.q||'',desc:s.why||'',why:'',arch:false});save();render()}
+  else if(a==='draft'){const [name,axis,cat]=DRAFT[id];S.criteria.push({id:uid(),name,type:'pref',axis,cat,weight:null,min:null,red:false,safety:false,q:'',desc:'',why:'',arch:false});save();render()}
+  else if(a==='copy'){const t=summary(p);dialog(`<h2>Сводка для разбора в чате</h2><p class="m">Вставив её в чат, ты отправишь эти сведения в Claude.</p><textarea name="t" rows="12" readonly>${esc(t)}</textarea>`,f=>{const el=f.elements.t;el.select();if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>document.execCommand('copy'));else document.execCommand('copy')},'Скопировать')}
+  else if(a==='import')$('#file').click();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.set){const n=Number(t.value);if(t.value!==''&&Number.isInteger(n)&&n>=Number(t.min)&&n<=Number(t.max)){S[t.dataset.set]=n;save()}else t.value=S[t.dataset.set]}
+});
+</script>
+<script src="charts.js"></script>
+<script src="views.js"></script>
+<script src="journal.js"></script>
+<script src="ai.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
