@@ -1,5 +1,5 @@
 // Сначала сеть (чтобы приходили обновления), без интернета — из кэша. Данные пользователя здесь не проходят.
-const C='golova-7',F=['./','index.html','theme.css','sources.js','charts.js','views.js','journal.js','ai.js','boot.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='golova-8',F=['./','index.html','theme.css','sources.js','catalog.js','catalog2.js','priorities.js','charts.js','views.js','journal.js','ai.js','boot.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

@@ -3,7 +3,7 @@
 const ICONS={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 11a3 3 0 100-6M17 14c2.5.4 4 2.6 4 6',
   diary:'M12 5v14M5 12h14',mentor:'M4 5h16v11H9l-5 4z',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c0-4 3-6 7-6s7 2 7 6'};
 const NAV=[['home','Главная'],['people','Мужчины'],['diary','Запись'],['mentor','Наставник'],['me','Я']];
-const PARENT={card:'people',compare:'home',analytics:'home',criteria:'me',log:'me',data:'me',profile:'me',base:'me'};
+const PARENT={card:'people',compare:'home',analytics:'home',criteria:'me',pri:'me',log:'me',data:'me',profile:'me',base:'me'};
 const back=()=>PARENT[view.tab]&&view.tab!=='card'?`<button class="sm" data-act="tab" data-id="${PARENT[view.tab]}">← Назад</button>`:'';
 const alive=()=>S.people.filter(p=>!p.archived);
 const chips=(list,sel,act)=>`<div class="chips">${list.map(([k,t])=>`<button data-act="${act}" data-id="${esc(k)}" class="${(Array.isArray(sel)?sel.includes(k):sel===k)?'on':''}">${esc(t)}</button>`).join('')}</div>`;
@@ -16,8 +16,8 @@ const entriesOf=id=>S.diary.filter(e=>e.pid===id);
 const dates=p=>[...entriesOf(p.id).map(e=>e.date),...p.facts.map(f=>f.date)].sort();
 const catsOf=()=>[...new Set(prefs().map(catKey))];
 const catScores=p=>catsOf().map(n=>score(p,prefs().filter(c=>catKey(c)===n)).pct);
-const main3=p=>[['Симпатия',lastSym(p)==null?null:lastSym(p)*10,COL[3]],['Взаимность',axisScore(p,'attitude').pct,COL[1]],['Совместимость',axisScore(p,'compat').pct,COL[0]]];
-const coverage=p=>{const l=active().filter(c=>c.type==='basic'||c.weight!=null);return l.length?l.filter(c=>rating(p,c).val!=null||rating(p,c).yn!=null).length/l.length*100:null};
+const main3=p=>!prefs().length?[['Симпатия',lastSym(p)==null?null:lastSym(p)*10,COL[3]],['Совпадение',match(p).pct,COL[0]],['Заполнено',match(p).share,COL[1]]]:[['Симпатия',lastSym(p)==null?null:lastSym(p)*10,COL[3]],['Взаимность',axisScore(p,'attitude').pct,COL[1]],['Совместимость',axisScore(p,'compat').pct,COL[0]]];
+const coverage=p=>{if(!active().length){const s=match(p);return s.all?s.n/s.all*100:null}const l=active().filter(c=>c.type==='basic'||c.weight!=null);return l.length?l.filter(c=>rating(p,c).val!=null||rating(p,c).yn!=null).length/l.length*100:null};
 
 /* ---------- динамика ---------- */
 function seriesFor(p,full){
@@ -60,7 +60,7 @@ function vHome(){
   <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))">${[['Знакомств',ps.length],['Встреч',meet],['Записей',S.diary.length],['Наблюдений',obs],['Требуют внимания',need.length]].map(([t,v])=>`<div class="card"><div class="big">${v}</div><div class="m">${t}</div></div>`).join('')}</div>
   ${top?`<div class="alert"><b>${esc(top[0].alias)}:</b> ${esc(top[1].risks[0][0])}<div class="m">${esc(top[1].todo[0][0])}</div><button class="sm" data-act="open" data-id="${top[0].id}">Открыть</button></div>`:''}
   ${(l=>l.length?card('Скоро дни рождения',l.map(p=>`<div class="row"><div>${esc(p.alias)}: ${birthLine(p.q.birth)}</div></div>`).join('')):'')(ps.filter(p=>p.q?.birth&&daysToBirthday(p.q.birth)<=14))}
-  ${card('Активные знакомства',ps.map(p=>`<div class="row"><div class="person">${avatar(p)}<div><b>${esc(p.alias)}</b><div class="m">симпатия ${lastSym(p)??'—'}/10 · взаимность ${pc(axisScore(p,'attitude').pct)} · совместимость ${pc(axisScore(p,'compat').pct)}</div></div></div><button class="sm" data-act="open" data-id="${p.id}">Открыть</button></div>`).join('')||'<p class="m">Пока никого. Начни с записи или добавь человека.</p>')}
+  ${card('Активные знакомства',ps.map(p=>`<div class="row"><div class="person">${avatar(p)}<div><b>${esc(p.alias)}</b><div class="m">симпатия ${lastSym(p)??'—'}/10 · совпадение ${pc(match(p).pct)}${prefs().length?` · взаимность ${pc(axisScore(p,'attitude').pct)} · совместимость ${pc(axisScore(p,'compat').pct)}`:''}</div></div></div><button class="sm" data-act="open" data-id="${p.id}">Открыть</button></div>`).join('')||'<p class="m">Пока никого. Начни с записи или добавь человека.</p>')}
   ${card('Настроение после общения',mood.length>1?lines([{name:'Настроение после',color:COL[0],points:mood}],true):empty('отмечай настроение в записях хотя бы в два разных дня'))}
   ${card('Последние записи',[...S.diary].reverse().slice(0,3).map(e=>`<div class="row"><div><div class="m">${ru(e.date)} · ${esc(about(e))}</div>${esc((e.edit||e.text).slice(0,120))}</div></div>`).join('')||'<p class="m">Пусто.</p>')}
   ${card('Последние изменения оценок',changes.map(c=>`<div class="m">${ru(c.d)} — ${esc(c.t)}</div>`).join('')||'<p class="m">Изменений пока нет.</p>')}
@@ -99,13 +99,13 @@ function promises(facts){
 function vPeople(){
   const q=(view.q||'').toLowerCase(),arch=!!view.arch;
   const list=S.people.filter(p=>p.archived===arch&&p.alias.toLowerCase().includes(q)&&(!view.stage||p.stage===view.stage));
-  return `<h1>${arch?'Архив':'Мужчины'}</h1>${active().length?'':'<div class="alert">Сначала задай правила (Я → Мои правила): лучше делать это, пока они не про конкретного человека.</div>'}
+  return `<h1>${arch?'Архив':'Мужчины'}</h1>${active().length||hasPri()?'':'<div class="alert">Сначала отметь важное (Я → Мои приоритеты): лучше делать это, пока они не про конкретного человека.</div>'}
   <p><button class="pri" data-act="addPerson">+ Добавить</button> <button data-act="tab" data-id="compare">Сравнить</button> <button data-act="arch">${arch?'Активные':'Архив'}</button></p>
   <input id="psearch" placeholder="Поиск по имени" value="${esc(view.q||'')}"><select id="pstage" style="margin-top:6px">${opt([['','Все этапы'],...STAGES.map(x=>[x,x])],view.stage)}</select><div style="height:10px"></div>
   ${list.map(p=>{const [g,gt]=gate(p),f=flags(p).length,cov=coverage(p),last=dates(p).pop();
     return `<div class="card"><div class="row"><div class="person">${avatar(p)}<div><h2 style="margin:0">${esc(p.alias)}</h2><div class="m">${esc(p.stage||'этап не указан')}${last?' · '+ru(last):''}</div></div></div><button data-act="open" data-id="${p.id}">Открыть</button></div>
     <div class="three" style="margin:6px 0">${main3(p).map(([n,v,c])=>`<div>${donut(v,n,c)}<div class="m">${n}</div></div>`).join('')}</div>
-    <span class="tag ${g}">Базовое: ${gt}</span> <span class="tag no">Полнота: ${cov==null?'—':Math.round(cov)+'%'}</span> ${f?`<span class="tag bad">Риски: ${f}</span>`:''}</div>`}).join('')||'<p class="m">Никого. Используй псевдоним, а не настоящее имя.</p>'}`;
+    <span class="tag ${g}">Базовое: ${gt}</span> <span class="tag no">Полнота: ${cov==null?'—':Math.round(cov)+'%'}</span> <span class="tag">Совпадение: ${pc(match(p).pct)}</span> ${musts(p).bad.length?`<span class="tag bad">Не выполнено обязательное: ${musts(p).bad.length}</span>`:''} ${musts(p).part.length?`<span class="tag bad">Обязательное частично: ${musts(p).part.length}</span>`:''} ${musts(p).unknown.length?`<span class="tag no">Нужно выяснить: ${musts(p).unknown.length}</span>`:''} ${(p.alarms||[]).length?`<span class="tag bad">Тревожные события: ${p.alarms.length}</span>`:''} ${f?`<span class="tag bad">Риски: ${f}</span>`:''}</div>`}).join('')||'<p class="m">Никого. Используй псевдоним, а не настоящее имя.</p>'}`;
 }
 const STAGES=['Только познакомились','Переписываемся','Встречаемся иногда','Свидания','Отношения','Пауза','Завершено'];
 function editProfile(p){
@@ -139,7 +139,7 @@ function ratingRow(p,c){
   return `<div class="row"><div><b>${esc(c.name)}</b><div class="m">${c.type==='pref'?`важность ${c.weight??'не задана'} · минимум ${c.min??'не задан'}${r.val!=null&&c.weight!=null?' · балл '+c.weight*r.val:''} · `:''}записей: ${fs.length}${proof?' · '+proof:''}${upd?' · '+ru(upd):''}${r.note?' · '+esc(r.note):''}</div></div>
   <div><span class="tag ${st==='fail'?'bad':(r.val==null&&r.yn==null)?'no':''}">${value}</span> <button class="sm" data-act="rate" data-id="${c.id}">Оценить</button></div></div>`;
 }
-const CARDTABS=[['over','Обзор'],['charts','Графики'],['rate','Оценки'],['story','История'],['notes','Заметки'],['form','Анкета']];
+const CARDTABS=[['over','Обзор'],['crit','Критерии'],['charts','Графики'],['rate','Оценки'],['story','История'],['notes','Заметки'],['form','Анкета']];
 /* анкета: все поля необязательные */
 const ANKETA=[
   ['Основное',[['birth','Дата рождения','date'],['city','Где живёт'],['home','Откуда родом'],['langs','Языки'],['nation','Национальность, род (если важно)'],['height','Рост']]],
@@ -179,6 +179,8 @@ function vCard(){
     <details><summary>Хорошее</summary>${items(good.map(f=>[f.text,ru(f.date)]))}</details>
     ${unknown.length?`<details><summary>Неизвестные характеристики (${unknown.length})</summary><p class="m">${unknown.map(esc).join(', ')}</p></details>`:''}
     <button data-act="askAbout">Обсудить с наставником</button>${p.ai?`<details><summary>Заключение ИИ</summary><p class="pre">${esc(p.ai)}</p></details>`:''}</div>`;
+  }else if(sub==='crit'){
+    body=critTab(p);
   }else if(sub==='charts'){
     const shownCats=names.filter(n=>!(view.hide||[]).includes(n));
     body=`<div class="chips">${names.map(n=>`<button data-act="cat" data-id="${esc(n)}" class="${shownCats.includes(n)?'on':''}">${esc(n)}</button>`).join('')}</div>`+card('По категориям',hbars(shownCats.map(n=>{const s=score(p,cats[n]);return [n,s.pct,s.pct==null?'нет':Math.round(s.pct)+'% · '+s.n+'/'+s.all]})))
@@ -202,7 +204,8 @@ function vCard(){
   return `<div class="row"><div class="person"><button class="sm" data-act="tab" data-id="people">←</button>${avatar(p)}<h1 style="margin:0">${esc(p.alias)}</h1></div></div>
   ${m.safety?`<div class="alert"><b>Речь о твоей безопасности.</b> Не оставайся с этим одна: расскажи тому, кому доверяешь. При угрозе звони в экстренные службы.${helpHtml()}</div>`:''}
   ${g==='bad'?'<div class="alert">Нарушено базовое. Проценты ниже этого не отменяют.</div>':''}
-  <div class="three">${main3(p).map(([n,v,c],i)=>`<div class="card">${donut(v,n,c)}<div class="m">${n}</div>${i===0?'<button class="sm" data-act="sym">Изменить</button>':`<div class="m">${(s=>s.n+' из '+s.all)(axisScore(p,i===1?'attitude':'compat'))}</div>`}</div>`).join('')}</div>
+  <div class="three">${main3(p).map(([n,v,c],i)=>`<div class="card">${donut(v,n,c)}<div class="m">${n}</div>${i===0?'<button class="sm" data-act="sym">Изменить</button>':`<div class="m">${(s=>s.n+' из '+s.all)(prefs().length?axisScore(p,i===1?'attitude':'compat'):match(p))}</div>`}</div>`).join('')}</div>
+  ${priBlock(p)}
   ${chips(CARDTABS,sub,'sub')}${body}`;
 }
 
@@ -222,6 +225,11 @@ function vCompare(){
   ${group('Моя симпатия',p=>lastSym(p)==null?null:lastSym(p)*10)}${group('Наблюдаемая взаимность',p=>axisScore(p,'attitude').pct)}${group('Рациональная совместимость',p=>axisScore(p,'compat').pct)}${group('Полнота информации',coverage)}
   ${card('Настроение после общения',lines(mood('after')))}
   <div class="card tw"><table><tr><th></th>${ps.map(p=>`<th>${esc(p.alias)}</th>`).join('')}</tr>
+  ${tr('Совпадение с моими приоритетами',p=>{const s=match(p);return `${pc(s.pct)}<div class="m">${fillText(s)}</div>`})}
+  ${tr('Обязательные: не выполнено',p=>musts(p).bad.map(c=>esc(c.name)).join(', ')||'—')}
+  ${tr('Обязательные: частично',p=>musts(p).part.map(c=>esc(c.name)).join(', ')||'—')}
+  ${tr('Обязательные: выяснить',p=>musts(p).unknown.length)}
+  ${tr('Тревожные события',p=>(p.alarms||[]).length)}
   ${tr('Базовое',p=>`<span class="tag ${gate(p)[0]}">${gate(p)[1]}</span>`)}
   ${tr('Критичные несоответствия',p=>flags(p).length)}${tr('Выявленные риски',p=>mentor(p).risks.length)}
   ${tr('Ниже минимума',p=>prefs().filter(c=>status(p,c)==='fail').map(c=>esc(c.name)).join(', ')||'—')}
@@ -252,7 +260,7 @@ function patterns(){
 function vMe(){
   const next=ME.find(([k])=>!S.me.fields[k]);
   const link=(t,i)=>`<button data-act="tab" data-id="${i}">${t}</button>`;
-  return `<h1>Я</h1><p>${link('Мои правила','criteria')} ${link('Принципы и источники','base')} ${link('Журнал изменений','log')} ${link('Аналитика','analytics')} ${link('Данные и PIN','data')}</p>
+  return `<h1>Я</h1><p>${link('Мои приоритеты','pri')} ${link('Мои правила','criteria')} ${link('Принципы и источники','base')} ${link('Журнал изменений','log')} ${link('Аналитика','analytics')} ${link('Данные и PIN','data')}</p>
   ${next?`<div class="card"><h2>Один вопрос</h2><p>${next[2]}</p><button class="pri" data-act="me" data-id="${next[0]}">Ответить</button></div>`:''}
   ${card('Обо мне',ME.map(([k,t])=>`<div class="row"><div><b>${t}</b><div class="m pre">${esc(S.me.fields[k]||'пока не заполнено')}</div></div><button class="sm" data-act="me" data-id="${k}">Изменить</button></div>`).join(''))}
   ${card('Эмоциональная динамика',lines(seriesFor(null).filter(s=>s.points.length),true))}
@@ -274,7 +282,7 @@ function render(){
   const cur=PARENT[view.tab]||view.tab;
   $('#nav').innerHTML=NAV.map(([k,t])=>`<button data-act="tab" data-id="${k}" class="${cur===k?'on':''} ${k==='diary'?'rec':''}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${t}</button>`).join('');
   const V={home:vHome,analytics:vAnalytics,people:vPeople,card:vCard,compare:vCompare,diary:vDiary,mentor:vMentor,me:vMe,base:vBase,
-    criteria:()=>back()+vCriteria(),log:()=>back()+vLog(),data:()=>back()+vData()};
+    criteria:()=>back()+vCriteria(),pri:()=>back()+vPri(),log:()=>back()+vLog(),data:()=>back()+vData()};
   $('#main').innerHTML=(V[view.tab]||vHome)();
   showAtts();
 }
