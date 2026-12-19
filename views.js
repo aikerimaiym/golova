@@ -1,9 +1,9 @@
 'use strict';
 /* Навигация, главная, мужчины, карточка с графиками, сравнение, раздел «Я». */
-const ICONS={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 11a3 3 0 100-6M17 14c2.5.4 4 2.6 4 6',
+const ICONS={inbox:'M3 13l3-8h12l3 8v6H3zM3 13h5l1.5 3h5L16 13h5',home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 11a3 3 0 100-6M17 14c2.5.4 4 2.6 4 6',
   diary:'M12 5v14M5 12h14',mentor:'M4 5h16v11H9l-5 4z',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c0-4 3-6 7-6s7 2 7 6'};
-const NAV=[['home','Главная'],['people','Мужчины'],['diary','Запись'],['mentor','Наставник'],['me','Я']];
-const PARENT={card:'people',compare:'home',analytics:'home',criteria:'me',pri:'me',log:'me',data:'me',profile:'me',base:'me'};
+const NAV=[['home','Главная'],['people','Мужчины'],['inbox','Входящие'],['diary','Запись'],['mentor','Наставник'],['me','Я']];
+const PARENT={card:'people',compare:'home',analytics:'home',criteria:'me',pri:'me',my:'me',tests:'me',log:'me',data:'me',profile:'me',base:'me'};
 const back=()=>PARENT[view.tab]&&view.tab!=='card'?`<button class="sm" data-act="tab" data-id="${PARENT[view.tab]}">← Назад</button>`:'';
 const alive=()=>S.people.filter(p=>!p.archived);
 const chips=(list,sel,act)=>`<div class="chips">${list.map(([k,t])=>`<button data-act="${act}" data-id="${esc(k)}" class="${(Array.isArray(sel)?sel.includes(k):sel===k)?'on':''}">${esc(t)}</button>`).join('')}</div>`;
@@ -139,7 +139,7 @@ function ratingRow(p,c){
   return `<div class="row"><div><b>${esc(c.name)}</b><div class="m">${c.type==='pref'?`важность ${c.weight??'не задана'} · минимум ${c.min??'не задан'}${r.val!=null&&c.weight!=null?' · балл '+c.weight*r.val:''} · `:''}записей: ${fs.length}${proof?' · '+proof:''}${upd?' · '+ru(upd):''}${r.note?' · '+esc(r.note):''}</div></div>
   <div><span class="tag ${st==='fail'?'bad':(r.val==null&&r.yn==null)?'no':''}">${value}</span> <button class="sm" data-act="rate" data-id="${c.id}">Оценить</button></div></div>`;
 }
-const CARDTABS=[['over','Обзор'],['crit','Критерии'],['charts','Графики'],['rate','Оценки'],['story','История'],['notes','Заметки'],['form','Анкета']];
+const CARDTABS=[['over','Обзор'],['crit','Критерии'],['forms','Анкеты ожиданий'],['tests','Опросники'],['charts','Графики'],['rate','Оценки'],['story','История'],['notes','Заметки'],['form','Анкета']];
 /* анкета: все поля необязательные */
 const ANKETA=[
   ['Основное',[['birth','Дата рождения','date'],['city','Где живёт'],['home','Откуда родом'],['langs','Языки'],['nation','Национальность, род (если важно)'],['height','Рост']]],
@@ -180,7 +180,11 @@ function vCard(){
     ${unknown.length?`<details><summary>Неизвестные характеристики (${unknown.length})</summary><p class="m">${unknown.map(esc).join(', ')}</p></details>`:''}
     <button data-act="askAbout">Обсудить с наставником</button>${p.ai?`<details><summary>Заключение ИИ</summary><p class="pre">${esc(p.ai)}</p></details>`:''}</div>`;
   }else if(sub==='crit'){
-    body=critTab(p);
+    body=critView(p);
+  }else if(sub==='forms'){
+    body=formsTab(p);
+  }else if(sub==='tests'){
+    body=testsTab(p);
   }else if(sub==='charts'){
     const shownCats=names.filter(n=>!(view.hide||[]).includes(n));
     body=`<div class="chips">${names.map(n=>`<button data-act="cat" data-id="${esc(n)}" class="${shownCats.includes(n)?'on':''}">${esc(n)}</button>`).join('')}</div>`+card('По категориям',hbars(shownCats.map(n=>{const s=score(p,cats[n]);return [n,s.pct,s.pct==null?'нет':Math.round(s.pct)+'% · '+s.n+'/'+s.all]})))
@@ -197,10 +201,11 @@ function vCard(){
   }else if(sub==='notes'){
     body=`<p><button class="pri" data-act="addNote">+ Заметка или скриншот</button></p>`+([...(p.notes||[])].reverse().map(n=>`<div class="card"><div class="m">${ru(n.date)}</div><div class="pre">${esc(n.text)}</div><div class="thumbs">${n.att.map(a=>`<img data-att="${a.id}" data-act="zoom" data-id="${a.id}" alt="">`).join('')}</div><div class="act"><button class="sm" data-act="delNote" data-id="${n.id}">Удалить</button></div></div>`).join('')||'<p class="m">Заметок пока нет.</p>');
   }else{
-    const line=[...p.facts.map(f=>({d:f.date,h:`<div class="row"><div>${esc(f.text)}<div class="m">${ru(f.date)} · ${FTYPES[f.type]} · ${esc(f.kind)}${f.promise?' · '+({wait:'ждёт',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?' · <span class="tag bad">красный флаг</span>':''}</div></div><button class="sm" data-act="fact" data-id="${f.id}">Изменить</button></div>`})),
+    const line=[...p.facts.map(f=>({d:f.date,h:`<div class="row"><div>${esc(f.text)}${f.ctx?`<div class="m">Контекст: ${esc(f.ctx)}</div>`:''}${f.interp?`<div class="m">Моя интерпретация: ${esc(f.interp)}</div>`:''}${f.feel?`<div class="m">Мои чувства: ${esc(f.feel)}</div>`:''}<div class="m">${ru(f.date)} · ${FTYPES[f.type]} · ${esc(f.kind)}${f.promise?' · '+({wait:'ждёт',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?' · <span class="tag bad">красный флаг</span>':''}</div></div><button class="sm" data-act="fact" data-id="${f.id}">Изменить</button></div>`})),
       ...entriesOf(p.id).map(e=>({d:e.date,h:`<div class="row"><div class="pre">${esc(e.edit||e.text)}<div class="m">${ru(e.date)} · запись дневника</div></div></div>`}))].sort((a,b)=>b.d.localeCompare(a.d));
     body=`<div class="card"><div class="row"><h2>Поступки и записи</h2><button class="pri sm" data-act="fact">+ Наблюдение</button></div>${line.map(x=>x.h).join('')||'<p class="m">Пусто.</p>'}</div>`;
   }
+  if(sub==='over')body=overview(p)+inboxBlock(p)+body;
   return `<div class="row"><div class="person"><button class="sm" data-act="tab" data-id="people">←</button>${avatar(p)}<h1 style="margin:0">${esc(p.alias)}</h1></div></div>
   ${m.safety?`<div class="alert"><b>Речь о твоей безопасности.</b> Не оставайся с этим одна: расскажи тому, кому доверяешь. При угрозе звони в экстренные службы.${helpHtml()}</div>`:''}
   ${g==='bad'?'<div class="alert">Нарушено базовое. Проценты ниже этого не отменяют.</div>':''}
@@ -260,7 +265,7 @@ function patterns(){
 function vMe(){
   const next=ME.find(([k])=>!S.me.fields[k]);
   const link=(t,i)=>`<button data-act="tab" data-id="${i}">${t}</button>`;
-  return `<h1>Я</h1><p>${link('Мои приоритеты','pri')} ${link('Мои правила','criteria')} ${link('Принципы и источники','base')} ${link('Журнал изменений','log')} ${link('Аналитика','analytics')} ${link('Данные и PIN','data')}</p>
+  return `<h1>Я</h1><p>${link('Мои приоритеты','pri')} ${link('Мои ожидания','my')} ${link('Опросники','tests')} ${link('Мои правила','criteria')} ${link('Принципы и источники','base')} ${link('Журнал изменений','log')} ${link('Аналитика','analytics')} ${link('Данные и PIN','data')}</p>
   ${next?`<div class="card"><h2>Один вопрос</h2><p>${next[2]}</p><button class="pri" data-act="me" data-id="${next[0]}">Ответить</button></div>`:''}
   ${card('Обо мне',ME.map(([k,t])=>`<div class="row"><div><b>${t}</b><div class="m pre">${esc(S.me.fields[k]||'пока не заполнено')}</div></div><button class="sm" data-act="me" data-id="${k}">Изменить</button></div>`).join(''))}
   ${card('Эмоциональная динамика',lines(seriesFor(null).filter(s=>s.points.length),true))}
@@ -279,10 +284,11 @@ function render(){
   if($('#x_type'))readExtra();
   document.documentElement.dataset.theme=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
   if(locked){$('#nav').innerHTML='';$('#main').innerHTML=vLock();return}
+  if(view.tab==='handover'){$('#nav').innerHTML='';$('#main').innerHTML='<div class="card" style="max-width:340px;margin:40px auto;text-align:center"><h2>Спасибо!</h2><p>Верни, пожалуйста, телефон.</p><button data-act="qback">Я владелица, открыть приложение</button></div>';return}
   const cur=PARENT[view.tab]||view.tab;
   $('#nav').innerHTML=NAV.map(([k,t])=>`<button data-act="tab" data-id="${k}" class="${cur===k?'on':''} ${k==='diary'?'rec':''}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${t}</button>`).join('');
   const V={home:vHome,analytics:vAnalytics,people:vPeople,card:vCard,compare:vCompare,diary:vDiary,mentor:vMentor,me:vMe,base:vBase,
-    criteria:()=>back()+vCriteria(),pri:()=>back()+vPri(),log:()=>back()+vLog(),data:()=>back()+vData()};
+    criteria:()=>back()+vCriteria(),pri:()=>back()+vPri(),my:()=>back()+vMy(),inbox:vInbox,tests:()=>back()+vTests(),log:()=>back()+vLog(),data:()=>back()+vData()};
   $('#main').innerHTML=(V[view.tab]||vHome)();
   showAtts();
 }

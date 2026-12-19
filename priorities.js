@@ -24,7 +24,9 @@ function musts(p){
   const m=allCrit().filter(c=>c.on&&c.must);
   return {all:m.length,bad:m.filter(c=>mark(p,c.id).v===0),part:m.filter(c=>mark(p,c.id).v===1),unknown:m.filter(c=>mark(p,c.id).v==null)};
 }
-const contradicts=m=>m.obs.some(o=>o.sign==='+')&&m.obs.some(o=>o.sign==='-');
+const obsAll=(p,id)=>[...mark(p,id).obs,...p.facts.flatMap(f=>(f.links||[]).filter(l=>l.id===id).map(l=>({fact:true,date:f.date,src:f.src||'seen',how:f.how||'',sign:l.sign,text:f.text+(f.ctx?' ('+f.ctx+')':'')})))];
+const contradicts=l=>l.some(o=>o.sign==='+')&&l.some(o=>o.sign==='-');
+const critOptions=sel=>`<option value="">— критерий —</option>`+SECTIONS.map((s,i)=>`<optgroup label="${esc(s.title)}">${opt(allCrit().filter(c=>c.sec===i).map(c=>[c.id,c.name]),sel)}</optgroup>`).join('');
 const hasPri=()=>allCrit().some(c=>c.on&&(c.w!=null||c.must));
 const fillText=s=>s.all?`оценено ${s.n} из ${s.all}${s.share==null?'':' · известно '+Math.round(s.share)+'% суммарной важности'}`:'важность ещё не задана';
 
@@ -109,10 +111,13 @@ function delOwn(id){
 }
 
 /* ---------- ответы по человеку ---------- */
+function markRow(p,c){
+  const m=mark(p,c.id),ob=obsAll(p,c.id);
+    return `<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 220px"><b>${esc(c.name)}</b> ${c.must?'<span class="tag">обязательное</span>':''}${contradicts(ob)?' <span class="tag bad">есть противоречия</span>':''}<div class="m">${esc(c.desc)}${c.w!=null?' · важность '+c.w:' · без важности'}${ob.length?' · наблюдений: '+ob.length:''}${m.date?' · '+ru(m.date):''}${m.note?' · '+esc(m.note):''}</div></div>
+    <div style="display:flex;gap:8px"><select data-mark="${c.id}" aria-label="Оценка: ${esc(c.name)}" style="width:auto">${opt(ANSWER,m.v)}</select><button class="sm" data-act="pmark" data-id="${c.id}">Заметка</button></div></div>`;
+}
 function critTab(p){
-  const row=c=>{const m=mark(p,c.id);
-    return `<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 220px"><b>${esc(c.name)}</b> ${c.must?'<span class="tag">обязательное</span>':''}${contradicts(m)?' <span class="tag bad">есть противоречия</span>':''}<div class="m">${esc(c.desc)}${c.w!=null?' · важность '+c.w:' · без важности'}${m.obs.length?' · наблюдений: '+m.obs.length:''}${m.date?' · '+ru(m.date):''}${m.note?' · '+esc(m.note):''}</div></div>
-    <div style="display:flex;gap:8px"><select data-mark="${c.id}" aria-label="Оценка: ${esc(c.name)}" style="width:auto">${opt(ANSWER,m.v)}</select><button class="sm" data-act="pmark" data-id="${c.id}">Заметка</button></div></div>`};
+  const row=c=>markRow(p,c);
   return filterBar(FILTERS)+sections(filtered(p).filter(c=>c.on),(i,l)=>`· оценено ${l.filter(c=>mark(p,c.id).v!=null).length} из ${l.length}`,row);
 }
 function setMark(p,id,v,note,date){
@@ -121,11 +126,11 @@ function setMark(p,id,v,note,date){
   (p.marks??={})[id]=m;
 }
 function editMark(p,id){
-  const c=allCrit().find(x=>x.id===id),m=mark(p,id);
+  const c=allCrit().find(x=>x.id===id),m=mark(p,id),ob=obsAll(p,id);
   dialog(`<h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p><details><summary class="m">Примеры и вопрос</summary>${about_(c)}</details>
   <label>Оценка (выбираешь ты)</label><select name="v">${opt(ANSWER,m.v)}</select><label>Заметка с конкретным примером</label><textarea name="note">${esc(m.note)}</textarea><label>Дата наблюдения</label><input type="date" name="date" max="9999-12-31" value="${m.date}">
-  ${m.obs.length?`<b>Наблюдения</b>${[...m.obs].reverse().map(o=>`<div class="m">${ru(o.date)} · ${SRCS[o.src]}${o.how?' · '+HOW[o.how]:''} · ${o.sign==='+'?'за':o.sign==='-'?'против':'неясно'}: ${esc(o.text)} <label class="chk" style="display:inline"><input type="checkbox" name="rm" value="${o.id}">удалить</label></div>`).join('')}`:''}
-  ${m.obs.length===1?'<p class="m">Это одно событие: само по себе оно ещё не показывает устойчивое качество.</p>':''}
+  ${ob.length?`<b>Наблюдения</b>${[...ob].reverse().map(o=>`<div class="m">${ru(o.date)} · ${SRCS[o.src]}${o.how?' · '+HOW[o.how]:''} · ${o.sign==='+'?'за':o.sign==='-'?'против':'неясно'}: ${esc(o.text)} ${o.fact?'<span class="tag no">из событий</span>':`<label class="chk" style="display:inline"><input type="checkbox" name="rm" value="${o.id}">удалить</label>`}</div>`).join('')}`:''}
+  ${ob.length===1?'<p class="m">Это одно событие: само по себе оно ещё не показывает устойчивое качество.</p>':''}
   <details><summary>+ Новое наблюдение</summary><label>Что произошло</label><textarea name="ot"></textarea><label>Дата события</label><input type="date" name="od" max="9999-12-31" value="${today()}">
   <label>Откуда знаю</label><select name="os">${opt(Object.entries(SRCS),'seen')}</select><label>Как проявил</label><select name="oh">${opt(Object.entries(HOW),'')}</select>
   <label>Это говорит</label><select name="og">${opt([['+','за соответствие'],['-','против'],['0','неясно']],'0')}</select></details>`,

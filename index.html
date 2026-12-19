@@ -67,7 +67,7 @@ const KINDS=['Инициатива','Забота','Общение','Выпол�
 const DRAFT=[['Интеллект','compat','Личные качества'],['Внешность','compat','Личные качества'],['Надёжность','compat','Характер'],['Щедрость','compat','Характер'],['Инициативность','attitude','Действия'],['Забота','attitude','Действия'],['Заинтересованность во мне','attitude','Действия'],['Выполнение обещаний','attitude','Действия'],['Финансовые вложения на свиданиях','attitude','Свидания']];
 const SRC=window.SOURCES||{principles:[],research:[],help:[]};
 
-const blank=()=>({v:1,criteria:[],people:[],log:[],diary:[],draft:{pid:'',text:'',att:[]},gap:30,repeat:3,theme:'auto',me:{fields:{},history:[]},chats:[],saved:[],pri:{set:{},own:[]}});
+const blank=()=>({v:1,criteria:[],people:[],log:[],diary:[],draft:{pid:'',text:'',att:[]},gap:30,repeat:3,theme:'auto',me:{fields:{},history:[]},chats:[],saved:[],pri:{set:{},own:[]},my:{},inbox:[],gone:[],sync:{client:'',sheet:'',last:'',state:'off',err:''},wish:{cities:'',goals:[]},tests:{}});
 let broken=false,stale=false,dirty=false,locked=false,cryptoKey=null,salt=null,saving=Promise.resolve(),wrap=null;
 let S=load(), view={tab:'diary',id:null};
 function load(){
@@ -89,13 +89,20 @@ function clean(d){
     if(!d||d.v!==1)no();
     const score=x=>num(x,0,10), oid=x=>x==null?null:id(x), odate=x=>x?date(x):'';
     const dict=(o,f)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>/^[a-z]{1,20}$/i.test(k)).map(([k,v])=>[k,f(v)]));
+    const cleanTests=o=>Object.fromEntries(Object.entries(o??{}).filter(([k])=>k==='ipip'||k==='ecr').map(([k,t])=>[k,{date:tid(t.date),lang:str(t.lang),a:arr(t.a??[]).map(v=>v==null?null:num(v,1,7))}]));
     const tid=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)?x:'';
     const mv=x=>x==null?null:num(x,0,2);
     const marks=o=>Object.fromEntries(Object.entries(o??{}).map(([k,m])=>[id(k),{v:mv(m.v),note:str(m.note),date:tid(m.date),hist:arr(m.hist??[]).map(h=>({date:date(h.date),v:mv(h.v)})),
       obs:arr(m.obs??[]).map(o=>({id:id(o.id),date:date(o.date),src:one(o.src,['seen','told','quiz']),how:one(o.how??'',['','self','asked','refused','none']),sign:one(o.sign,['+','-','0']),text:str(o.text)}))}]));
     const pri={set:Object.fromEntries(Object.entries(d.pri?.set??{}).map(([k,s])=>[id(k),{...(s.w!=null?{w:num(s.w,1,10)}:{}),...(s.on===false?{on:false}:{}),...(s.must?{must:true}:{}),...(s.name?{name:str(s.name)}:{}),...(s.desc?{desc:str(s.desc)}:{})}])),
       own:arr(d.pri?.own??[]).map(c=>({id:id(c.id),sec:num(c.sec,0,99)??0,name:str(c.name),desc:str(c.desc)}))};
-    return {v:1,pri,theme:one(d.theme??'auto',['auto','light','dark']),
+    const oi=x=>x==null?null:num(x,-1,20);
+    const ans=(o,mine)=>Object.fromEntries(Object.entries(o??{}).map(([k,x])=>[id(k),{a:oi(x.a),ok:arr(x.ok??[]).map(v=>num(v,0,20)??no()),imp:num(x.imp,1,10),note:str(x.note),...(mine?{must:!!x.must}:{src:one(x.src??'told',['seen','told','quiz']),date:tid(x.date)})}]));
+    const inbox=arr(d.inbox??[]).map(x=>({id:id(x.id),key:str(x.key),date:date(x.date),sent:str(x.sent),source:str(x.source),
+      a:Object.fromEntries(['name','age','city','contact','goal','job','free','liked','meet','important','more'].map(k=>[k,str(x.a?.[k])])),status:one(x.status,['new','like','ask','talk','arch']),note:str(x.note),pid:x.pid?id(x.pid):null,consent:!!x.consent}));
+    const sync={client:str(d.sync?.client),sheet:str(d.sync?.sheet),last:str(d.sync?.last),state:one(d.sync?.state??'off',['off','on','err']),err:str(d.sync?.err)};
+    const wish={cities:str(d.wish?.cities),goals:arr(d.wish?.goals??[]).map(str)};
+    return {v:1,pri,my:ans(d.my,true),inbox,gone:arr(d.gone??[]).map(str),sync,wish,tests:cleanTests(d.tests),theme:one(d.theme??'auto',['auto','light','dark']),
       me:{fields:dict(d.me?.fields,str),history:arr(d.me?.history??[]).map(h=>({date:date(h.date),key:str(h.key),old:str(h.old)}))},
       chats:arr(d.chats??[]).map(c=>({id:id(c.id),pid:oid(c.pid),date:date(c.date),msgs:arr(c.msgs).map(m=>({role:one(m.role,['user','assistant']),text:str(m.text),date:date(m.date)}))})),
       saved:arr(d.saved??[]).map(x=>({id:id(x.id),date:date(x.date),text:str(x.text)})),
@@ -104,11 +111,11 @@ function clean(d){
         init:one(e.init??'',['','он','я','оба']),emotions:arr(e.emotions??[]).map(str),mood:dict(e.mood,score),ai:str(e.ai),
         att:arr(e.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))})),draft:{pid:str(d.draft?.pid),text:str(d.draft?.text),att:arr(d.draft?.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))},gap:num(d.gap,0,100)??30,repeat:num(d.repeat,2,30)??3,
       criteria:arr(d.criteria).map(c=>{const b=one(c.type,['basic','pref'])==='basic';return {id:id(c.id),name:str(c.name),type:c.type,axis:b?null:one(c.axis,['compat','attitude']),cat:str(c.cat),weight:num(c.weight,1,10),min:num(c.min,0,10),red:!!c.red,safety:!!c.safety,q:str(c.q),desc:str(c.desc),why:str(c.why),arch:!!c.arch,sub:str(c.sub)}}),
-      people:arr(d.people).map(p=>({id:id(p.id),marks:marks(p.marks),alarms:arr(p.alarms??[]).map(a=>({id:id(a.id),date:date(a.date),type:one(a.type,['threat','violence','coercion','control']),src:one(a.src??'seen',['seen','told','quiz']),text:str(a.text)})),alias:str(p.alias),age:num(p.age,0,120),met:odate(p.met),stage:str(p.stage),info:str(p.info),archived:!!p.archived,photo:oid(p.photo),ai:str(p.ai),q:Object.fromEntries(Object.entries(p.q??{}).map(([k,v])=>[str(k),str(v)])),qsend:!!p.qsend,notes:arr(p.notes??[]).map(n=>({id:id(n.id),date:date(n.date),text:str(n.text),att:arr(n.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))})),
+      people:arr(d.people).map(p=>({id:id(p.id),marks:marks(p.marks),ans:ans(p.ans),tests:cleanTests(p.tests),contact:str(p.contact),alarms:arr(p.alarms??[]).map(a=>({id:id(a.id),date:date(a.date),type:one(a.type,['threat','violence','coercion','control']),src:one(a.src??'seen',['seen','told','quiz']),text:str(a.text)})),alias:str(p.alias),age:num(p.age,0,120),met:odate(p.met),stage:str(p.stage),info:str(p.info),archived:!!p.archived,photo:oid(p.photo),ai:str(p.ai),q:Object.fromEntries(Object.entries(p.q??{}).map(([k,v])=>[str(k),str(v)])),qsend:!!p.qsend,notes:arr(p.notes??[]).map(n=>({id:id(n.id),date:date(n.date),text:str(n.text),att:arr(n.att??[]).map(a=>({id:id(a.id),kind:one(a.kind,['image','audio']),name:str(a.name)}))})),
         sym:arr(p.sym).map(x=>({date:date(x.date),val:num(x.val,0,10)??no(),note:str(x.note),parts:dict(x.parts,score)})),
         ratings:Object.fromEntries(Object.entries(p.ratings||no()).map(([k,r])=>[id(k),{val:num(r.val,0,10),yn:one(r.yn??null,[null,'yes','no']),facts:arr(r.facts).map(id),note:str(r.note),
           history:arr(r.history).map(h=>({date:date(h.date),from:any(h.from),to:any(h.to),facts:arr(h.facts).map(id),nofact:!!h.nofact,reason:str(h.reason),base:any(h.base),entry:h.entry?id(h.entry):null}))}])),
-        facts:arr(p.facts).map(f=>({id:id(f.id),date:date(f.date),type:one(f.type,Object.keys(FTYPES)),kind:one(f.kind,KINDS),text:str(f.text),sign:one(f.sign,['+','-','0']),promise:one(f.promise??null,[null,'wait','done','broken']),red:!!f.red}))})),
+        facts:arr(p.facts).map(f=>({id:id(f.id),date:date(f.date),type:one(f.type,Object.keys(FTYPES)),kind:one(f.kind,KINDS),text:str(f.text),sign:one(f.sign,['+','-','0']),promise:one(f.promise??null,[null,'wait','done','broken']),red:!!f.red,ctx:str(f.ctx),interp:str(f.interp),feel:str(f.feel),how:one(f.how??'',['','self','asked','refused','none']),src:one(f.src??'seen',['seen','told','quiz']),links:arr(f.links??[]).map(l=>({id:id(l.id),sign:one(l.sign,['+','-','0'])}))}))})),
       log:arr(d.log).map(l=>({date:date(l.date),what:str(l.what),reason:str(l.reason),review:arr(l.review).map(str)}))};
   }catch(e){return null}
 }
@@ -226,6 +233,8 @@ function mentor(p){
   if(al.length){risks.unshift(['Тревожные события: '+al.map(a=>ALARMS[a.type]+' ('+ru(a.date)+')').join(', '),'Высокое совпадение их не отменяет.']);todo.unshift(['Расскажи о случившемся тому, кому доверяешь, и подумай о своей безопасности','Такое не компенсируется достоинствами.'])}
   if(mm.bad.length)risks.push(['Не выполнено обязательное: '+mm.bad.map(c=>c.name).join(', '),'Это условие ты отметила сама.']);
   if(mm.part.length)risks.push(['Обязательное выполнено только частично: '+mm.part.map(c=>c.name).join(', '),'Ты отметила это как условие; «частично» ещё не выполнение.']);
+  const cf=QS.filter(q=>compare(q.id,p)==='conflict');
+  if(cf.length)risks.push(['Ожидания противоречат твоему обязательному условию: '+cf.map(q=>q.q).join('; '),'Это условие ты отметила сама.']);
   if(mm.unknown.length){early.push(['Нужно выяснить обязательное: '+mm.unknown.map(c=>c.name).join(', '),'Без этого вывод преждевременен.']);for(const c of mm.unknown.slice(0,5))if(c.q)ask.push([c.q,c.name])}
   if(!S.criteria.length&&!pri)todo.push(['Сначала отметь важность в «Моих приоритетах»','Без правил, заданных заранее, оценивать не по чему.']);
   if(!todo.length)todo.push(['Продолжай наблюдать и обновляй оценки после новых событий','Сейчас нарушений по твоим правилам не отмечено; это не гарантия на будущее.']);
@@ -234,6 +243,7 @@ function mentor(p){
   else if(bad.length)now='Есть нарушение базового принципа. Это главное, что сейчас известно.';
   else if(mm.bad.length)now='Не выполнено твоё обязательное условие.';
   else if(mm.part.length)now='Обязательное условие выполнено только частично.';
+  else if(cf.length)now='Его ожидания противоречат твоему обязательному условию.';
   else if(low.length)now='Есть несоответствие твоим минимальным требованиям.';
   else if(unknown.length||mm.unknown.length||(!S.criteria.length&&match(p).pct==null))now='Для вывода данных пока недостаточно.';
   else if(!mm.all&&!active().some(c=>c.type==='basic'||c.min!=null)){const s=match(p);now=`Совпадение ${pc(s.pct)}, оценено ${s.n} из ${s.all}. Обязательные условия не заданы, поэтому вывода о требованиях нет.`}
@@ -245,11 +255,13 @@ function summary(p){
   const lines=[`Разбери ситуацию как мой рациональный наставник. Не соглашайся автоматически, отделяй факты от предположений. Человек: «${p.alias}».`,
     `Симпатия: ${lastSym(p)??'не указана'}/10. Отношение: ${pc(a.pct)} (оценено ${a.n} из ${a.all}). Совместимость: ${pc(c.pct)} (оценено ${c.n} из ${c.all}). Базовое: ${gate(p)[1]}.`,'','КРИТЕРИИ:'];
   for(const x of active()){const r=rating(p,x);lines.push(`- ${x.name} [${x.type==='basic'?'базовый':'важность '+(x.weight??'не задана')+', минимум '+(x.min??'не задан')}]: ${x.type==='basic'?({yes:'соблюдается',no:'нарушается'}[r.yn]||'нет данных'):(r.val??'нет данных')}${r.note?' — '+r.note:''}`)}
-  const mt=match(p),marked=allCrit().filter(c=>c.on&&(c.must||mark(p,c.id).v!=null||mark(p,c.id).obs.length));
+  const mt=match(p),marked=allCrit().filter(c=>c.on&&(c.must||mark(p,c.id).v!=null||obsAll(p,c.id).length));
   lines.push('',`СОВПАДЕНИЕ С МОИМИ ПРИОРИТЕТАМИ: ${pc(mt.pct)} (${fillText(mt)}). Это не вероятность счастливых отношений.`);
-  for(const c of marked){const k=mark(p,c.id);lines.push(`- ${c.name} [важность ${c.w??'не задана'}${c.must?', обязательное':''}]: ${ANSWER.find(a=>a[0]===String(k.v??''))[1]}${k.note?' — '+k.note:''}${k.obs.map(o=>` | ${ru(o.date)} ${SRCS[o.src]}: ${o.text}`).join('')}`)}
+  for(const c of marked){const k=mark(p,c.id);lines.push(`- ${c.name} [важность ${c.w??'не задана'}${c.must?', обязательное':''}]: ${ANSWER.find(a=>a[0]===String(k.v??''))[1]}${k.note?' — '+k.note:''}${obsAll(p,c.id).map(o=>` | ${ru(o.date)} ${SRCS[o.src]}: ${o.text}`).join('')}`)}
   for(const a of p.alarms||[])lines.push(`ТРЕВОЖНОЕ СОБЫТИЕ ${ru(a.date)} [${ALARMS[a.type]}; ${SRCS[a.src]}]: ${a.text}`);
-  lines.push('','ЗАПИСИ:');for(const f of p.facts)lines.push(`- ${ru(f.date)} [${FTYPES[f.type]}; ${f.kind}${f.promise?'; '+({wait:'ждёт',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?'; красный флаг':''}] ${f.text}`);
+  const said=QS.filter(q=>S.my[q.id]?.a!=null||p.ans?.[q.id]?.a!=null);
+  if(said.length){lines.push('','АНКЕТЫ ОЖИДАНИЙ (вопросы для обсуждения, не тест):');for(const q of said)lines.push(`- ${q.q} Я: ${ansText(q,S.my[q.id])}${S.my[q.id]?.must?' (обязательное)':''}; он: ${ansText(q,p.ans?.[q.id])}. ${RES[compare(q.id,p)][0]}`)}
+  lines.push('','ЗАПИСИ:');for(const f of p.facts)lines.push(`- ${ru(f.date)} [${FTYPES[f.type]}; ${f.kind}${f.promise?'; '+({wait:'ждёт',done:'выполнено',broken:'не выполнено'}[f.promise]):''}${f.red?'; красный флаг':''}] ${f.text}${f.ctx?` (контекст: ${f.ctx})`:''}${f.interp?` | моя интерпретация: ${f.interp}`:''}${f.feel?` | мои чувства: ${f.feel}`:''}`);
   lines.push('','ЗАМЕЧАНИЯ ПРИЛОЖЕНИЯ:',...m.risks.map(x=>'- '+x[0]));
   if(S.log.length){lines.push('','ПОСЛЕДНИЕ ИЗМЕНЕНИЯ ПРАВИЛ:',...S.log.slice(-5).map(l=>`- ${ru(l.date)} ${l.what}. Причина: ${l.reason}`))}
   return lines.join('\n');
@@ -377,7 +389,11 @@ function editRating(p,c){
 function editFact(p,fid){
   const x=p.facts.find(f=>f.id===fid)||{date:today(),type:'fact',kind:KINDS[0],text:'',sign:'+',promise:null,red:false};
   dialog(`<h2>Поступок или наблюдение</h2><label>Дата</label><input type="date" name="d" value="${x.date}" max="9999-12-31" required><label>Что это</label><select name="t">${opt(Object.entries(FTYPES),x.type)}</select>
-  <label>Тема</label><select name="k">${opt(KINDS.map(k=>[k,k]),x.kind)}</select><label>Что произошло (конкретно)</label><textarea name="text" required>${esc(x.text)}</textarea>
+  <label>Тема</label><select name="k">${opt(KINDS.map(k=>[k,k]),x.kind)}</select><label>Что произошло (только события)</label><textarea name="text" required>${esc(x.text)}</textarea>
+  <label>Контекст: где и при каких обстоятельствах</label><input name="ctx" value="${esc(x.ctx||'')}"><label>Как я это понимаю</label><textarea name="interp">${esc(x.interp||'')}</textarea><label>Что я чувствовала</label><textarea name="feel">${esc(x.feel||'')}</textarea>
+  <label>Откуда знаю</label><select name="src">${opt(Object.entries(SRCS),x.src||'seen')}</select>
+  <details${x.links?.length?' open':''}><summary>Связать с критериями</summary>${[0,1,2,3].map(i=>`<div style="display:flex;gap:6px;margin-bottom:6px"><select name="c${i}">${critOptions(x.links?.[i]?.id)}</select><select name="g${i}" style="width:auto">${opt([['0','неясно'],['+','за'],['-','против']],x.links?.[i]?.sign??'0')}</select></div>`).join('')}
+  <label>Как проявил</label><select name="how">${opt(Object.entries(HOW),x.how||'')}</select></details>
   <label>Для меня это</label><select name="s">${opt([['+','Хорошо'],['-','Плохо'],['0','Нейтрально']],x.sign)}</select>
   <label>Если это обещание — что с ним</label><select name="p">${opt([['wait','Ждёт выполнения'],['done','Выполнено'],['broken','Не выполнено']],x.promise||'wait')}</select>
   <label class="chk"><input type="checkbox" name="red"${x.red?' checked':''}>Отметить как красный флаг</label>
@@ -386,7 +402,9 @@ function editFact(p,fid){
   f=>{
     if(!val(f,'text'))return 'Опиши, что произошло.';
     if(!/^\d{4}-\d\d-\d\d$/.test(val(f,'d')))return 'Проверь дату.';
-    const n={id:fid||uid(),date:val(f,'d'),type:val(f,'t'),kind:val(f,'k'),text:val(f,'text'),sign:val(f,'s'),promise:val(f,'t')==='promise'?val(f,'p'):null,red:f.elements.red.checked};
+    const n={id:fid||uid(),date:val(f,'d'),type:val(f,'t'),kind:val(f,'k'),text:val(f,'text'),sign:val(f,'s'),promise:val(f,'t')==='promise'?val(f,'p'):null,red:f.elements.red.checked,ctx:val(f,'ctx'),interp:val(f,'interp'),feel:val(f,'feel'),src:val(f,'src'),how:val(f,'how'),
+      links:[0,1,2,3].map(i=>({id:val(f,'c'+i),sign:val(f,'g'+i)})).filter((l,i,all)=>l.id&&all.findIndex(m=>m.id===l.id)===i)};
+    for(const l of (x.links||[]).slice(4))if(!n.links.some(m=>m.id===l.id))n.links.push(l);
     if(fid&&x.red&&!n.red){const reason=val(f,'reason');if(!reason)return 'Ты снимаешь красный флаг. Напиши причину.';addLog(`«${p.alias}»: снят красный флаг с записи «${x.text}»`,reason)}
     const i=p.facts.findIndex(a=>a.id===fid);if(i<0)p.facts.push(n);else p.facts[i]=n;
   });
@@ -398,6 +416,10 @@ function delFact(p,id){
     if(x.red){const reason=val(f,'reason');if(!reason)return 'Напиши причину.';addLog(`«${p.alias}»: удалена запись с красным флагом «${x.text}»`,reason)}
     p.facts=p.facts.filter(a=>a!==x);for(const r of Object.values(p.ratings))r.facts=r.facts.filter(a=>a!==id);
   },'Удалить');
+}
+function delPersonAsk(p,fn){
+  const has=S.inbox.some(x=>x.pid===p.id);
+  dialog(`<h2>Удалить карточку «${esc(p.alias)}», записи дневника и переписку о нём?</h2>${has?'<label class="chk"><input type="checkbox" name="q" checked>Удалить и его анкету из «Входящих» (ответы, контакт, заметку)</label><p class="m">Ответ в Google Таблице и Форме останется: его удаляй там вручную.</p>':''}`,f=>{fn(!!f.elements.q?.checked)},'Удалить');
 }
 /* изменения правил: что ослабляется и на кого это влияет */
 function weaker(a,b){
@@ -469,7 +491,7 @@ document.addEventListener('click',e=>{
   else if(a==='open'){view={tab:'card',id};render();scrollTo(0,0)}
   else if(a==='close')$('#dlg').close();
   else if(a==='addPerson')dialog('<h2>Новая карточка</h2><label>Псевдоним</label><input name="a" required>',f=>{if(!val(f,'a'))return 'Нужен псевдоним.';const n={id:uid(),alias:val(f,'a'),sym:[],ratings:{},facts:[]};Object.assign(n,{age:null,met:'',stage:'',info:'',archived:false,photo:null,ai:'',notes:[],q:{},qsend:false});S.people.push(n);if(view.tab==='diary')S.draft.pid=n.id;else view={tab:'card',id:n.id}});
-  else if(a==='delPerson')sure(`Удалить карточку «${p.alias}», записи дневника и переписку о нём?`,()=>{const es=S.diary.filter(e=>e.pid===p.id),cs=S.chats.filter(c=>c.pid===p.id);undoable('Карточка удалена',()=>{S.people.push(p);S.diary.push(...es);S.chats.push(...cs)});S.people=S.people.filter(x=>x!==p);S.diary=S.diary.filter(e=>e.pid!==p.id);S.chats=S.chats.filter(c=>c.pid!==p.id);if(S.draft.pid===p.id)S.draft.pid='';view={tab:'people',id:null}});
+  else if(a==='delPerson')delPersonAsk(p,drop=>{const iq=S.inbox.filter(x=>x.pid===p.id);const es=S.diary.filter(e=>e.pid===p.id),cs=S.chats.filter(c=>c.pid===p.id);undoable('Карточка удалена',()=>{S.people.push(p);S.diary.push(...es);S.chats.push(...cs);if(drop){S.inbox.push(...iq);S.gone=S.gone.filter(k=>!iq.some(x=>x.key===k))}});if(drop){S.gone.push(...iq.map(x=>x.key));S.inbox=S.inbox.filter(x=>!iq.includes(x))}S.people=S.people.filter(x=>x!==p);S.diary=S.diary.filter(e=>e.pid!==p.id);S.chats=S.chats.filter(c=>c.pid!==p.id);if(S.draft.pid===p.id)S.draft.pid='';view={tab:'people',id:null}});
   else if(a==='sym')editSym(p);
   else if(a==='rate')editRating(p,crit(id));
   else if(a==='fact')editFact(p,id);
@@ -491,6 +513,9 @@ document.addEventListener('change',e=>{
 <script src="journal.js"></script>
 <script src="ai.js"></script>
 <script src="priorities.js"></script>
+<script src="forms.js"></script>
+<script src="inbox.js"></script>
+<script src="tests.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>
